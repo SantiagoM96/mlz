@@ -171,12 +171,11 @@ function yearDocumentSection(key,title,description,items){
   const files=items.filter(d=>d.year===year);
   return '<div role="tabpanel" id="doc-panel-'+key+'-'+year+'" aria-labelledby="doc-tab-'+key+'-'+year+'" tabindex="0"'+(year===selected?'':' hidden')+'><div class="document-grid">'+(files.length?files:[{title:title+' · '+year}]).map(documentCard).join('')+'</div></div>';
  }).join('');
- return '<section class="documents document-year-section" data-document-section="'+key+'"><div class="document-heading"><h3>'+esc(title)+' · <span data-document-heading-year>'+selected+'</span></h3><div class="document-year-tabs" role="tablist" aria-label="Año de '+esc(title)+'">'+tabs+'</div></div><p class="muted">'+esc(description)+'</p>'+panels+'</section>';
+ return '<section class="documents document-year-section" data-document-section="'+key+'"><div class="document-heading"><h3>'+esc(title)+'</h3><div class="document-year-tabs" role="tablist" aria-label="Año de '+esc(title)+'">'+tabs+'</div></div><p class="muted">'+esc(description)+'</p>'+panels+'</section>';
 }
 function chooseDocumentYear(button){
  const section=button.closest('[data-document-section]'),year=Number(button.dataset.documentYear),key=button.dataset.documentGroup;
  documentYears[key]=year;
- section.querySelector('[data-document-heading-year]').textContent=year;
  section.querySelectorAll('[role="tab"]').forEach(tab=>{const selected=tab===button;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1});
  section.querySelectorAll('[role="tabpanel"]').forEach(panel=>{panel.hidden=panel.id!=='doc-panel-'+key+'-'+year});
 }
