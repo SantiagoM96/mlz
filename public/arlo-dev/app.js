@@ -50,7 +50,131 @@ function calendar(tax){
  return '<section class="calendar-section" data-tax="'+tax+'"><div class="heading-row"><div class="calendar-heading-main"><h1>'+titles[tax]+'</h1><p class="muted">Informate sobre todas las fechas de vencimiento y descargate el calendario completo.</p>'+yearControl(tax)+'</div><div class="arrows"><button data-dir="-1" aria-label="Vencimientos anteriores">'+icon('chevron_left')+'</button><button data-dir="1" aria-label="Vencimientos siguientes">'+icon('chevron_right')+'</button></div></div><div class="rail" tabindex="0" aria-label="Vencimientos de '+titles[tax]+' de 2026 y 2027" data-start="'+next+'">'+all.map((e,i)=>dateCard(e,i===upcoming)).join('')+'</div>'+(pending.length?'<p class="notice">Hay '+pending.length+' fecha'+(pending.length===1?'':'s')+' pendiente'+(pending.length===1?'':'s')+' de precisar. Consultá el calendario completo.</p>':'')+'<div class="controls"><button class="pill" data-open="'+tax+'">'+icon('visibility')+' Ver calendario completo</button><button class="pill" data-pdf="'+tax+'">'+icon('download')+' Descargar calendario completo en PDF</button></div></section>';
 }
 
-function docs(tax){const data=tax==='higiene'?[['Información Útil','Encontrá toda la información correspondiente a la Tasa por Seguridad e Higiene.',['Constancia de Categorización','Mínimos Marzo 2026 (Cuota 3)','Mínimos Febrero 2026 (Cuota 2)','Valores RS Enero 2026 (Cuota 1)','Mínimos Noviembre 2025 (Cuota 11)']],['Formularios de DDJJ','Si vas a hacer el trámite de forma presencial, encontrá los formularios afines.',['DDJJ Régimen General Mensual','DDJJ Anual','Anexo Tasa Vial']],['Ordenanzas','Normativa tributaria, categorías, mínimos y condiciones aplicables.',['Ordenanza Impositiva','Ordenanza Fiscal']]]:[['Información Útil','Códigos de Publicidad.',['Códigos de Publicidad']],['Formularios de DDJJ','Declaración jurada de Derechos de Publicidad y Propaganda.',['DDJJ Publicidad y Propaganda / Ocupación de Espacios Públicos 2026']]];return data.map(([t,d,items])=>'<section class="documents"><h3>'+t+'</h3><p class="muted">'+d+'</p><div class="document-grid">'+items.map(n=>'<article class="doc">'+icon('description')+'<div>'+n+'<small>Documento pendiente de vincular</small></div></article>').join('')+'</div></section>').join('')}
+const taxDocuments=[
+ {
+  "title": "Ordenanza Impositiva 2026",
+  "id": "168c3Z9cVbDo5ft0np9RXM7f3xZfgEC5F",
+  "group": "ordinance",
+  "year": 2026
+ },
+ {
+  "title": "Ordenanza Fiscal 2026",
+  "id": "16rDXJ1MnjHxJqEY81QLrAmlpgb756ZBJ",
+  "group": "ordinance",
+  "year": 2026
+ },
+ {
+  "title": "DDJJ Régimen General Mensual",
+  "id": "1xxY7AhsQM4g7fmtVwX8ZwiAFPtoniHVo",
+  "group": "form"
+ },
+ {
+  "title": "DDJJ Anual · Régimen General y Simplificado",
+  "id": "1eg8O8l6RjXjM9Y3NnegMrt0ahe_FTQkC",
+  "group": "form"
+ },
+ {
+  "title": "Anexo Tasa Vial",
+  "id": "1ZXvHttBD7Z0UyySghtI3ZvZpxGodgvfd",
+  "group": "form"
+ },
+ {
+  "title": "Valores del Régimen Simplificado · Desde enero 2026 (Cuota 1)",
+  "id": "1IvfHMkd5m6jxL7eWkyl7E8k6AQl4vG8u",
+  "group": "simplified",
+  "year": 2026
+ },
+ {
+  "title": "Mínimos · Octubre 2026 (Cuota 10)",
+  "id": "1pDYX-mTP2YidPHVvR6fb36Eco0_GZvDr",
+  "group": "minimum",
+  "year": 2026
+ },
+ {
+  "title": "Mínimos · Septiembre 2026 (Cuota 9)",
+  "id": "1-HOsl_d8fpx3c9YI6mDtko2ruikB5k8R",
+  "group": "minimum",
+  "year": 2026
+ },
+ {
+  "title": "Mínimos · Agosto 2026 (Cuota 8)",
+  "id": "1qIbLiXaTEYXJHDcwkd23XQpC9tsTJj8R",
+  "group": "minimum",
+  "year": 2026
+ },
+ {
+  "title": "Mínimos · Julio 2026 (Cuota 7)",
+  "id": "1eBFWy0GUY7xVCIzW9jH7rYjl9iqG8crF",
+  "group": "minimum",
+  "year": 2026
+ },
+ {
+  "title": "Mínimos · Mayo 2026 (Cuota 5)",
+  "id": "1wTR88uJIL3oHTcfrPSrrdd4JcYxMQw0P",
+  "group": "minimum",
+  "year": 2026
+ },
+ {
+  "title": "Mínimos · Abril 2026 (Cuota 4)",
+  "id": "1E2P2aR35pWzHomejKePfMDDsBxdG68Du",
+  "group": "minimum",
+  "year": 2026
+ },
+ {
+  "title": "Mínimos · Marzo 2026 (Cuota 3)",
+  "id": "1EnXNaprdfdkLklh2gTilTX-BCYLgB2Ig",
+  "group": "minimum",
+  "year": 2026
+ },
+ {
+  "title": "Mínimos · Febrero 2026 (Cuota 2)",
+  "id": "1LieDemveXk0WkT7AfyXUtce-9HzUAdhe",
+  "group": "minimum",
+  "year": 2026
+ },
+ {
+  "title": "Mínimos · Enero 2026 (Cuota 1)",
+  "id": "1AxN6XD5wyneMYGM6JFU6aVgbuLZJbWI2",
+  "group": "minimum",
+  "year": 2026
+ },
+ {
+  "title": "Mínimos · Noviembre 2025 (Cuota 11)",
+  "id": "1VAawNp8lqb8xDTfV44IHn8ur-pVocqwQ",
+  "group": "minimum",
+  "year": 2025
+ },
+ {
+  "title": "Valores del Régimen Simplificado · Desde febrero 2025 (Cuota 2)",
+  "id": "1KPftMkXi8jmE_HrsoKXuJY6IOOQq_0fU",
+  "group": "simplified",
+  "year": 2025
+ }
+];
+function documentCard(doc){
+ if(!doc.id)return '<article class="doc doc-pending">'+icon('description')+'<div>'+esc(doc.title)+'<small>Próximamente disponible</small></div></article>';
+ const view='https://drive.google.com/file/d/'+encodeURIComponent(doc.id)+'/view';
+ const download='https://drive.google.com/uc?export=download&id='+encodeURIComponent(doc.id);
+ return '<article class="doc doc-linked"><a class="doc-preview" href="'+view+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc('Ver '+doc.title+' en PDF (abre en una nueva pestaña)')+'">'+icon('description')+'<div>'+esc(doc.title)+'<small>PDF · Vista previa en una nueva pestaña</small></div></a><a class="doc-download" href="'+download+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc('Descargar '+doc.title+' en PDF')+'" title="Descargar PDF">'+icon('download')+'<span class="doc-download-label">Descargar</span></a></article>';
+}
+function documentSection(title,description,items){
+ return '<section class="documents"><h3>'+esc(title)+'</h3><p class="muted">'+esc(description)+'</p><div class="document-grid">'+items.map(documentCard).join('')+'</div></section>';
+}
+function docs(tax){
+ let sections='';
+ if(tax==='higiene'){
+  sections+=documentSection('Información útil','Consultá la constancia de categorización y los valores disponibles para Seguridad e Higiene.',[{title:'Constancia de Categorización'}]);
+  sections+=documentSection('Valores del Régimen Simplificado · 2026','Documentos disponibles con el período indicado en cada archivo.',taxDocuments.filter(d=>d.group==='simplified'&&d.year===2026));
+  sections+=documentSection('Mínimos · 2026','Consultá los mínimos publicados, del período más reciente al más antiguo.',taxDocuments.filter(d=>d.group==='minimum'&&d.year===2026));
+  const historical=taxDocuments.filter(d=>d.year===2025);
+  sections+='<details class="document-history"><summary>Documentos de años anteriores · 2025</summary><div class="document-grid">'+historical.map(documentCard).join('')+'</div></details>';
+  sections+=documentSection('Formularios de DDJJ','Descargá los formularios para completar y presentar de forma presencial.',taxDocuments.filter(d=>d.group==='form'));
+ }else if(tax==='publicidad'){
+  sections+=documentSection('Información útil','Documentación de Publicidad y Propaganda pendiente de confirmación.',[{title:'Códigos de Publicidad'}]);
+  sections+=documentSection('Formularios de DDJJ','Declaración jurada de Derechos de Publicidad y Propaganda.',[{title:'DDJJ Publicidad y Propaganda / Ocupación de Espacios Públicos 2026'}]);
+ }
+ return sections+documentSection('Ordenanzas','Normativa fiscal e impositiva 2026 aplicable a todas las tasas municipales.',taxDocuments.filter(d=>d.group==='ordinance'));
+}
 function setArrowState(rail){let holder=rail.closest('.calendar-section');holder.querySelector('[data-dir="-1"]').disabled=rail.scrollLeft<=2;holder.querySelector('[data-dir="1"]').disabled=rail.scrollLeft>=rail.scrollWidth-rail.clientWidth-2}
 function initRails(){document.querySelectorAll('.rail').forEach(rail=>{
   const start=Number(rail.dataset.start);
@@ -152,7 +276,7 @@ function initRails(){document.querySelectorAll('.rail').forEach(rail=>{
     rail.scrollBy({left:(e.key==='ArrowRight'?1:-1)*304,behavior:'smooth'});
   });
 })}
-function route(){const hash=location.hash.slice(1);if(hash==='medios'){document.getElementById('medios').scrollIntoView();return}current=visibleNav().some(n=>n[0]===hash)?hash:'home';if(current==='antenas'&&currentYear===2026){currentYear=2027;rows=calendarYears[2027].rows;months=calendarYears[2027].months}$('#app').innerHTML=current==='home'?home():'<a href="#home" class="pill back">'+icon('chevron_left')+' Atrás</a>'+calendar(current)+(current==='auto'?calendar('moto'):'')+banner(true)+(['higiene','publicidad'].includes(current)?docs(current):'');document.title=(current==='home'?'Calendario de pagos':titles[current])+' · ARLO';window.scrollTo({top:0,left:0,behavior:'instant'});initRails()}
+function route(){const hash=location.hash.slice(1);if(hash==='medios'){document.getElementById('medios').scrollIntoView();return}current=visibleNav().some(n=>n[0]===hash)?hash:'home';if(current==='antenas'&&currentYear===2026){currentYear=2027;rows=calendarYears[2027].rows;months=calendarYears[2027].months}$('#app').innerHTML=current==='home'?home():'<a href="#home" class="pill back">'+icon('chevron_left')+' Atrás</a>'+calendar(current)+(current==='auto'?calendar('moto'):'')+banner(true)+docs(current);document.title=(current==='home'?'Calendario de pagos':titles[current])+' · ARLO';window.scrollTo({top:0,left:0,behavior:'instant'});initRails()}
 function tableGroups(tax){
  const subset=rows.filter(r=>r.tax===tax);
  const monthLabel=r=>r.month?months[r.month-1]:'Anual';
