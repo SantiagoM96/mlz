@@ -134,7 +134,7 @@
 .document-year-tabs button:hover{color:var(--gray)}
 .document-year-tabs button:focus-visible{outline:3px solid var(--grey-500);outline-offset:2px}
 .document-year-section [hidden]{display:none!important}
-@media(max-width:600px){.document-heading{align-items:flex-start;gap:10px}.document-heading h3{font-size:20px;line-height:1.25}.document-year-tabs{gap:4px;padding:0}.document-year-tabs button{min-width:40px;min-height:32px;padding:6px 3px;font-size:18px}}
+@media(max-width:600px){.document-heading{align-items:center;gap:10px}.document-heading h3{font-size:20px;line-height:1.25}.document-year-tabs{gap:4px;padding:0}.document-year-tabs button{min-width:40px;min-height:32px;padding:6px 3px;font-size:18px}}
 
 /* Bring document headings and their description closer without tightening the cards. */
 .documents>h3,.documents>.document-heading{margin-bottom:-8px}
