@@ -117,8 +117,18 @@
 .doc-download{display:flex;align-items:center;justify-content:center;flex-shrink:0;min-width:44px;padding:12px;border-left:1px solid var(--border);color:var(--blue);text-decoration:none;border-radius:0 8px 8px 0}
 .doc-download:hover{background:#e6f2fa}
 .doc-download-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.doc-preview:focus-visible,.doc-download:focus-visible,.document-history>summary:focus-visible{outline:3px solid #006eff;outline-offset:3px}
+.doc-preview:focus-visible,.doc-download:focus-visible{outline:3px solid #006eff;outline-offset:3px}
 .doc-pending{color:var(--muted);background:#f8fafc}
-.document-history{margin:16px 0;padding:16px;border:1px solid var(--border);border-radius:8px}
-.document-history>summary{cursor:pointer;font-weight:600;padding:8px 0}
-.document-history[open]>.document-grid{margin-top:16px}
+
+
+
+
+/* Each document family keeps its own year, with the latest year first. */
+.document-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0}
+.document-heading h3{margin:0;min-width:0}
+.document-year-tabs{display:flex;flex-shrink:0;gap:4px;padding:4px;background:#edf2f6;border-radius:8px}
+.document-year-tabs button{min-height:40px;min-width:52px;padding:8px;border:0;border-radius:5px;background:transparent;color:var(--gray);font:inherit;cursor:pointer}
+.document-year-tabs button[aria-selected="true"]{background:var(--blue);color:white}
+.document-year-tabs button:focus-visible{outline:3px solid #006eff;outline-offset:2px}
+.document-year-section [hidden]{display:none!important}
+@media(max-width:600px){.document-heading{align-items:flex-start;gap:10px}.document-heading h3{font-size:20px;line-height:1.25}.document-year-tabs{gap:2px;padding:3px}.document-year-tabs button{min-width:44px;min-height:40px;padding:6px;font-size:13px}}
