@@ -127,14 +127,14 @@
 .document-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0}
 .document-heading h3{margin:0;min-width:0}
 .document-year-tabs{display:flex;flex-shrink:0;align-items:center;gap:12px;padding:0;background:transparent}
-.document-year-tabs button{position:relative;min-height:32px;min-width:44px;padding:6px 4px;border:0;border-radius:0;background:transparent;color:var(--grey-500);font:inherit;font-size:20px;line-height:24px;cursor:pointer}
+.document-year-tabs button{position:relative;min-height:32px;min-width:44px;padding:6px 4px;border:0;border-radius:0;background:transparent;color:var(--grey-500);font:inherit;font-size:18px;line-height:24px;cursor:pointer}
 .document-year-tabs button[aria-selected="true"]{background:transparent;color:var(--gray);font-weight:600}
 .document-year-tabs button::after{content:"";position:absolute;bottom:0;left:4px;right:4px;height:2px;background:transparent}
 .document-year-tabs button[aria-selected="true"]::after{background:var(--gray)}
 .document-year-tabs button:hover{color:var(--gray)}
 .document-year-tabs button:focus-visible{outline:3px solid var(--grey-500);outline-offset:2px}
 .document-year-section [hidden]{display:none!important}
-@media(max-width:600px){.document-heading{align-items:flex-start;gap:10px}.document-heading h3{font-size:20px;line-height:1.25}.document-year-tabs{gap:4px;padding:0}.document-year-tabs button{min-width:40px;min-height:32px;padding:6px 3px;font-size:20px}}
+@media(max-width:600px){.document-heading{align-items:flex-start;gap:10px}.document-heading h3{font-size:20px;line-height:1.25}.document-year-tabs{gap:4px;padding:0}.document-year-tabs button{min-width:40px;min-height:32px;padding:6px 3px;font-size:18px}}
 
 /* Bring document headings and their description closer without tightening the cards. */
 .documents>h3,.documents>.document-heading{margin-bottom:-8px}
