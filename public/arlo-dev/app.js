@@ -91,61 +91,71 @@ const taxDocuments=[
   "title": "Mínimos · Octubre 2026 (Cuota 10)",
   "group": "minimum",
   "year": 2026,
-  "file": "minimos-octubre-2026.pdf"
+  "file": "minimos-octubre-2026.pdf",
+  "shortTitle": "Oct 2026 Cuota 10"
  },
  {
   "title": "Mínimos · Septiembre 2026 (Cuota 9)",
   "group": "minimum",
   "year": 2026,
-  "file": "minimos-septiembre-2026.pdf"
+  "file": "minimos-septiembre-2026.pdf",
+  "shortTitle": "Sep 2026 Cuota 9"
  },
  {
   "title": "Mínimos · Agosto 2026 (Cuota 8)",
   "group": "minimum",
   "year": 2026,
-  "file": "minimos-agosto-2026.pdf"
+  "file": "minimos-agosto-2026.pdf",
+  "shortTitle": "Ago 2026 Cuota 8"
  },
  {
   "title": "Mínimos · Julio 2026 (Cuota 7)",
   "group": "minimum",
   "year": 2026,
-  "file": "minimos-julio-2026.pdf"
+  "file": "minimos-julio-2026.pdf",
+  "shortTitle": "Jul 2026 Cuota 7"
  },
  {
   "title": "Mínimos · Mayo 2026 (Cuota 5)",
   "group": "minimum",
   "year": 2026,
-  "file": "minimos-mayo-2026.pdf"
+  "file": "minimos-mayo-2026.pdf",
+  "shortTitle": "May 2026 Cuota 5"
  },
  {
   "title": "Mínimos · Abril 2026 (Cuota 4)",
   "group": "minimum",
   "year": 2026,
-  "file": "minimos-abril-2026.pdf"
+  "file": "minimos-abril-2026.pdf",
+  "shortTitle": "Abr 2026 Cuota 4"
  },
  {
   "title": "Mínimos · Marzo 2026 (Cuota 3)",
   "group": "minimum",
   "year": 2026,
-  "file": "minimos-marzo-2026.pdf"
+  "file": "minimos-marzo-2026.pdf",
+  "shortTitle": "Mar 2026 Cuota 3"
  },
  {
   "title": "Mínimos · Febrero 2026 (Cuota 2)",
   "group": "minimum",
   "year": 2026,
-  "file": "minimos-febrero-2026.pdf"
+  "file": "minimos-febrero-2026.pdf",
+  "shortTitle": "Feb 2026 Cuota 2"
  },
  {
   "title": "Mínimos · Enero 2026 (Cuota 1)",
   "group": "minimum",
   "year": 2026,
-  "file": "minimos-enero-2026.pdf"
+  "file": "minimos-enero-2026.pdf",
+  "shortTitle": "Ene 2026 Cuota 1"
  },
  {
   "title": "Mínimos · Noviembre 2025 (Cuota 11)",
   "group": "minimum",
   "year": 2025,
-  "file": "minimos-noviembre-2025.pdf"
+  "file": "minimos-noviembre-2025.pdf",
+  "shortTitle": "Nov 2025 Cuota 11"
  },
  {
   "title": "Valores del Régimen Simplificado · Desde febrero 2025 (Cuota 2)",
@@ -158,7 +168,7 @@ const documentYears={};
 function documentCard(doc){
  if(!doc.file)return '<article class="doc doc-pending">'+icon('description')+'<div>'+esc(doc.title)+'<small>Próximamente disponible</small></div></article>';
  const view='./documents/'+encodeURIComponent(doc.file);
- return '<article class="doc doc-linked"><a class="doc-preview" href="'+view+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc('Ver '+doc.title+' en PDF (abre en una nueva pestaña)')+'">'+icon('description')+'<div>'+esc(doc.title)+'<small>PDF · Vista previa en una nueva pestaña</small></div></a><a class="doc-download" href="'+view+'" download="'+esc(doc.file)+'" aria-label="'+esc('Descargar '+doc.title+' en PDF')+'" title="Descargar PDF">'+icon('download')+'<span class="doc-download-label">Descargar</span></a></article>';
+ return '<article class="doc doc-linked"><a class="doc-preview" href="'+view+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc('Ver '+doc.title+' en PDF (abre en una nueva pestaña)')+'">'+icon('description')+'<div>'+esc(doc.shortTitle||doc.title)+'<small>PDF · Vista previa en una nueva pestaña</small></div></a><a class="doc-download" href="'+view+'" download="'+esc(doc.file)+'" aria-label="'+esc('Descargar '+doc.title+' en PDF')+'" title="Descargar PDF">'+icon('download')+'<span class="doc-download-label">Descargar</span></a></article>';
 }
 function documentSection(title,description,items){
  return '<section class="documents"><h3>'+esc(title)+'</h3><p class="muted">'+esc(description)+'</p><div class="document-grid">'+items.map(documentCard).join('')+'</div></section>';
