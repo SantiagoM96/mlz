@@ -162,6 +162,5 @@
  #calendar-dialog .calendar-dialog-footer{display:none}
 }
 
-/* Badge error / soft / md: réplica de src/shared/ui/badge.css del UI Kit Andy (mlz-muni). */
-.date-card .tag.second{box-sizing:border-box;min-height:28px;padding:2px 8px;border:1px solid transparent;border-radius:6px;background:#fff0f0;color:#ef284c;font-family:Geometria,'Century Gothic',Arial,sans-serif;font-size:16px;line-height:20px;font-weight:500;gap:6px;white-space:nowrap}
-.date-card .tag.second>.material-symbols-outlined{font-size:16px;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 20}
+/* Segundo vencimiento: misma tipografía, padding, radio e ícono que verde y celeste; solo cambia el color. */
+.date-card .tag.second{background:#fff0f0;color:#ef284c}
