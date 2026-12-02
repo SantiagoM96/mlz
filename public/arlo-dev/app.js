@@ -308,16 +308,30 @@ function initRails(){document.querySelectorAll('.rail').forEach(rail=>{
 })}
 function route(){const hash=location.hash.slice(1);if(hash==='medios'){document.getElementById('medios').scrollIntoView();return}current=visibleNav().some(n=>n[0]===hash)?hash:'home';if(current==='antenas'&&currentYear===2026){currentYear=2027;rows=calendarYears[2027].rows;months=calendarYears[2027].months}$('#app').innerHTML=current==='home'?home():'<a href="#home" class="pill back">'+icon('chevron_left')+' Atrás</a>'+calendar(current)+(current==='auto'?calendar('moto'):'')+banner(true)+docs(current);document.title=(current==='home'?'Calendario de pagos':titles[current])+' · ARLO';window.scrollTo({top:0,left:0,behavior:'instant'});initRails()}
 function tableGroups(tax){
- const subset=rows.filter(r=>r.tax===tax);
+ // Igual que las tarjetas: la tabla incluye todos los registros disponibles de 2026 y 2027.
+ const subset=[2026,2027].flatMap(fiscalYear=>(calendarYears[fiscalYear]?.rows||[]).filter(r=>r.tax===tax));
  const monthLabel=r=>r.month?months[r.month-1]:'Anual';
- // Orden consistente en todas las tablas; las columnas opcionales aparecen
- // únicamente si algún registro de ese grupo tiene información para ellas.
+ const dates=r=>[r.ddjj,r.firstDue,r.secondDue].filter(Boolean).sort();
+ const today=todayISO();
+ const nextEvent=events(tax).find(e=>e.date>=today);
+ const rowStatus=r=>{
+   if(nextEvent?.r===r)return 'next';
+   const known=dates(r);
+   const hasPending=Boolean(r.ddjjPending||r.firstDuePending||r.secondDuePending);
+   if(known.length&&known.every(date=>date<today)&&!hasPending)return 'past';
+   return 'future';
+ };
+ // Fecha del primer evento de cada registro, para presentar un calendario cronológico.
+ const sortEntries=entries=>[...entries].sort((a,b)=>{
+   const aDate=dates(a)[0]||'9999-12-31',bDate=dates(b)[0]||'9999-12-31';
+   return aDate.localeCompare(bDate)||a.year-b.year||(a.month||0)-(b.month||0);
+ });
  const groups=tax==='higiene'
    ?['Simplificado','Régimen General'].filter(reg=>subset.some(r=>r.regime===reg)).map(reg=>({
      title:reg==='Simplificado'?'Régimen Simplificado':'Régimen General',
-     entries:subset.filter(r=>r.regime===reg)
+     entries:sortEntries(subset.filter(r=>r.regime===reg))
    }))
-   :[{title:titles[tax],entries:subset}];
+   :[{title:titles[tax],entries:sortEntries(subset)}];
  return groups.map(({title,entries})=>{
   const fields=[
    {key:'month',label:'Mes',value:r=>monthLabel(r)},
@@ -331,11 +345,26 @@ function tableGroups(tax){
     fields.push({key:'firstDue',label:'1er vencimiento',value:r=>dueText(r)});
   if(entries.some(r=>r.secondDue||r.secondDuePending))
     fields.push({key:'secondDue',label:'2do vencimiento',value:r=>r.secondDuePending||dateFmt(r.secondDue)});
-  return {title,headers:fields.map(f=>f.label),data:entries.map(r=>fields.map(f=>f.value(r)))};
+  return {title,headers:fields.map(f=>f.label),data:entries.map(r=>fields.map(f=>f.value(r))),statuses:entries.map(rowStatus)};
  });
 }
-function openCalendar(tax){activeTax=tax;$('#calendar-title').textContent=titles[tax]+' · '+currentYear;$('#calendar-tables').innerHTML=tableGroups(tax).map(g=>'<section class="table-wrap"><h3>'+esc(g.title)+'</h3><table><thead><tr>'+g.headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+g.data.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></section>').join('');resetCalendarDrawer();calendarDialog.showModal();syncCalendarScrollLock();$('#calendar-dialog .dialog-scroll').scrollTop=0;$('#calendar-dialog .calendar-scroll-content').scrollTop=0}
-function pdf(tax){const sections=tableGroups(tax), pages=[];let lines=[];const flush=()=>{if(lines.length)pages.push(lines);lines=[]};const add=(s,size=11,bold=false)=>{if(lines.length>=43)flush();lines.push({s,size,bold})};add('ARLO | Agencia de Recaudación de Lomas de Zamora',14,true);add(titles[tax]+' - Calendario '+currentYear,18,true);add('Prototipo de desarrollo. Fechas según datos provistos.',10);for(const g of sections){if(lines.length>35)flush();add('',10);add(g.title.toUpperCase(),13,true);const widths=g.headers.map((_,i)=>Math.max(g.headers[i].length,...g.data.map(r=>String(r[i]).length))+2);const row=r=>r.map((v,i)=>String(v).padEnd(widths[i])).join('');const rowSize=currentYear===2027?9:10;add(row(g.headers),rowSize,true);for(const r of g.data)add(row(r),rowSize)}flush();const enc=s=>String(s).replace(/[–—]/g,'-').replace(/°/g,'º').replace(/[^\x20-\xFF]/g,'?').replace(/([\\()])/g,'\\$1');const objs=['<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>'];const ids=[];pages.forEach((p,i)=>{let id=objs.length+1;ids.push(id);const stream='BT\n'+p.map((l,j)=>'/F'+(l.bold?2:1)+' '+l.size+' Tf 1 0 0 1 32 '+(795-j*16)+' Tm ('+enc(l.s)+') Tj').join('\n')+'\nET';objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream')});objs[1]='<< /Type /Pages /Count '+ids.length+' /Kids ['+ids.map(i=>i+' 0 R').join(' ')+'] >>';let out='%PDF-1.4\n',offsets=[0];objs.forEach((o,i)=>{offsets.push(out.length);out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});const xref=out.length;out+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';const blob=new Blob([Uint8Array.from(out,c=>c.charCodeAt(0))],{type:'application/pdf'});const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='ARLO-'+tax+'-'+currentYear+'.pdf';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}
+function openCalendar(tax){
+ activeTax=tax;
+ $('#calendar-title').textContent=titles[tax]+' · 2026–2027';
+ const sections=tableGroups(tax);
+ const hasNext=sections.some(g=>g.statuses.includes('next'));
+ $('#calendar-tables').innerHTML=(hasNext?'<p class="calendar-table-legend"><span class="calendar-current-dot" aria-hidden="true"></span>Próximo vencimiento</p>':'')+
+ sections.map(g=>'<section class="table-wrap"><h3>'+esc(g.title)+'</h3><table><thead><tr>'+g.headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+
+ g.data.map((r,i)=>{
+   const status=g.statuses[i];
+   return '<tr class="calendar-row-'+status+'"'+(status==='next'?' aria-label="Próximo vencimiento"':'')+'>'+
+     r.map((v,j)=>'<td>'+(j===0&&status==='next'?'<span class="calendar-current-dot" aria-hidden="true"></span>':'')+esc(v)+'</td>').join('')+'</tr>';
+ }).join('')+'</tbody></table></section>').join('');
+ resetCalendarDrawer();calendarDialog.showModal();syncCalendarScrollLock();
+ $('#calendar-dialog .dialog-scroll').scrollTop=0;
+ $('#calendar-dialog .calendar-scroll-content').scrollTop=0;
+}
+function pdf(tax){const sections=tableGroups(tax), pages=[];let lines=[];const flush=()=>{if(lines.length)pages.push(lines);lines=[]};const add=(s,size=11,bold=false)=>{if(lines.length>=43)flush();lines.push({s,size,bold})};add('ARLO | Agencia de Recaudación de Lomas de Zamora',14,true);add(titles[tax]+' - Calendario 2026-2027',18,true);add('Prototipo de desarrollo. Fechas según datos provistos.',10);for(const g of sections){if(lines.length>35)flush();add('',10);add(g.title.toUpperCase(),13,true);const widths=g.headers.map((_,i)=>Math.max(g.headers[i].length,...g.data.map(r=>String(r[i]).length))+2);const row=r=>r.map((v,i)=>String(v).padEnd(widths[i])).join('');const rowSize=currentYear===2027?9:10;add(row(g.headers),rowSize,true);for(const r of g.data)add(row(r),rowSize)}flush();const enc=s=>String(s).replace(/[–—]/g,'-').replace(/°/g,'º').replace(/[^\x20-\xFF]/g,'?').replace(/([\\()])/g,'\\$1');const objs=['<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>'];const ids=[];pages.forEach((p,i)=>{let id=objs.length+1;ids.push(id);const stream='BT\n'+p.map((l,j)=>'/F'+(l.bold?2:1)+' '+l.size+' Tf 1 0 0 1 32 '+(795-j*16)+' Tm ('+enc(l.s)+') Tj').join('\n')+'\nET';objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream')});objs[1]='<< /Type /Pages /Count '+ids.length+' /Kids ['+ids.map(i=>i+' 0 R').join(' ')+'] >>';let out='%PDF-1.4\n',offsets=[0];objs.forEach((o,i)=>{offsets.push(out.length);out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});const xref=out.length;out+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';const blob=new Blob([Uint8Array.from(out,c=>c.charCodeAt(0))],{type:'application/pdf'});const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='ARLO-'+tax+'-'+currentYear+'.pdf';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}
 function jumpToFiscalYear(year){
  if(!calendarYears[year])return;
  currentYear=year;rows=calendarYears[year].rows;months=calendarYears[year].months;
