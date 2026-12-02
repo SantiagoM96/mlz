@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s);
 const icon=n=>'<span class="material-symbols-outlined" aria-hidden="true">'+n+'</span>';
-const dueIcon=kind=>icon(kind==='ddjj'?'description':kind==='second'?'event_repeat':'payments');
+const dueIcon=kind=>icon(kind==='ddjj'?'description':'payments');
 const titles={abl:'Tasa por Servicios Generales',auto:'Impuesto Automotores',moto:'Patente Motovehículos',higiene:'Tasa por Seguridad e Higiene',publicidad:'Publicidad y Propaganda',antenas:'Antenas'};
 const nav=[['abl','Inmueble','home'],['auto','Automotor y Motovehículo','directions_car'],['higiene','Seguridad e Higiene','factory'],['publicidad','Publicidad y Propaganda','campaign'],['antenas','Antenas','cell_tower']];
 const features=[['document_search','Consultar tus deudas','Revisá el estado de tus tasas municipales y automotores, y accedé a las boletas para realizar el pago.'],['task_alt','Regularizar deudas vencidas','Actualizá deudas pendientes y accedé a las opciones disponibles para poner tu cuenta al día.'],['calendar_month','Solicitar planes de pago','Financiá deudas de la Tasa por Servicios Generales y Automotor en cuotas.'],['upload_file','Presentar declaraciones juradas','Descargá y presentá las declaraciones juradas correspondientes a tu actividad comercial.'],['directions_car','Gestionar automotores y motos','Realizá altas impositivas, bajas y cambios de titularidad de vehículos.'],['folder_open','Consultar expedientes','Seguí el estado y avance de tus trámites y expedientes.'],['mark_email_read','Adherirse a la boleta electrónica','Recibí tus boletas por correo electrónico y simplificá la gestión de tus pagos.'],['bookmark_check','Solicitar certificado de exención','Tramitá el certificado de exención de la Tasa por Servicios Generales.']];
@@ -66,20 +66,17 @@ const taxDocuments=[
  {
   "title": "DDJJ Régimen General Mensual",
   "group": "form",
-  "file": "formulario-dj-mensual-regimen-general.pdf",
-  "year": 2026
+  "file": "formulario-dj-mensual-regimen-general.pdf"
  },
  {
   "title": "DDJJ Anual · Régimen General y Simplificado",
   "group": "form",
-  "file": "formulario-dj-anual-2.pdf",
-  "year": 2026
+  "file": "formulario-dj-anual-2.pdf"
  },
  {
   "title": "Anexo Tasa Vial",
   "group": "form",
-  "file": "anexo-tasa-vial.pdf",
-  "year": 2026
+  "file": "anexo-tasa-vial.pdf"
  },
  {
   "title": "Valores del Régimen Simplificado · Desde enero 2026 (Cuota 1)",
@@ -202,10 +199,10 @@ function docs(tax){
   sections+=documentSection('Información útil','Consultá la constancia de categorización para Seguridad e Higiene.',[{title:'Constancia de Categorización'}]);
   sections+=yearDocumentSection('simplified','Valores del Régimen Simplificado','Elegí el año para consultar los documentos disponibles.',taxDocuments.filter(d=>d.group==='simplified'));
   sections+=yearDocumentSection('minimum','Mínimos','Consultá los mínimos publicados del año seleccionado, del período más reciente al más antiguo.',taxDocuments.filter(d=>d.group==='minimum'));
-  sections+=yearDocumentSection('forms-higiene','Formularios de DDJJ','Formularios recibidos en 2026, sin ejercicio impreso, para completar y presentar de forma presencial.',taxDocuments.filter(d=>d.group==='form'));
+  sections+=documentSection('Formularios de DDJJ','Formularios vigentes para todos los años, para completar y presentar.',taxDocuments.filter(d=>d.group==='form'));
  }else if(tax==='publicidad'){
   sections+=documentSection('Información útil','Documentación de Publicidad y Propaganda pendiente de confirmación.',[{title:'Códigos de Publicidad'}]);
-  sections+=yearDocumentSection('forms-publicidad','Formularios de DDJJ','Declaración jurada de Derechos de Publicidad y Propaganda.',[{title:'DDJJ Publicidad y Propaganda / Ocupación de Espacios Públicos 2026',year:2026}]);
+  sections+=documentSection('Formularios de DDJJ','Declaración jurada de Derechos de Publicidad y Propaganda.',[{title:'DDJJ Publicidad y Propaganda / Ocupación de Espacios Públicos'}]);
  }
  return sections+yearDocumentSection('ordinances','Ordenanzas','Normativa fiscal e impositiva aplicable a todas las tasas municipales, organizada por año.',taxDocuments.filter(d=>d.group==='ordinance'));
 }
@@ -255,16 +252,15 @@ function initRails(){document.querySelectorAll('.rail').forEach(rail=>{
     settleFrame=requestAnimationFrame(frame);
   };
   rail.addEventListener('pointerdown',e=>{
-    if(e.pointerType!=='mouse'||e.button!==0||pointerId!==null)return;
+    if(e.pointerType!=='mouse'||e.button!==0||pointerId!==null||e.target.closest('a,button,input,select,textarea,[role="button"]'))return;
     if(wheelTimer!==null){clearTimeout(wheelTimer);wheelTimer=null}
     stopSettle();
     pointerId=e.pointerId;originX=e.clientX;originScroll=rail.scrollLeft;dragged=false;
-    rail.setPointerCapture(e.pointerId);
   });
   rail.addEventListener('pointermove',e=>{
     if(e.pointerId!==pointerId)return;
     const dx=e.clientX-originX;
-    if(!dragged&&Math.abs(dx)>5){dragged=true;rail.classList.add('is-dragging')}
+    if(!dragged&&Math.abs(dx)>5){dragged=true;rail.classList.add('is-dragging');rail.setPointerCapture(e.pointerId)}
     if(dragged){rail.scrollLeft=originScroll-dx;e.preventDefault()}
   });
   const endDrag=e=>{
@@ -300,7 +296,7 @@ function initRails(){document.querySelectorAll('.rail').forEach(rail=>{
     },300);
   },{passive:true});
   rail.addEventListener('click',e=>{
-    if(rail.dataset.suppressClick==='true'){
+    if(rail.dataset.suppressClick==='true'&&!e.target.closest('a,button')){
       e.preventDefault();e.stopPropagation();delete rail.dataset.suppressClick;
     }
   },true);
