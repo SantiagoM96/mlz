@@ -138,3 +138,26 @@
 
 /* Bring document headings and their description closer without tightening the cards. */
 .documents>h3,.documents>.document-heading{margin-bottom:-8px}
+
+/* Tablas de calendarios: cabeceras consistentes y columnas legibles sin cortes. */
+#calendar-dialog .dialog-scroll{display:flex;flex-direction:column;overflow:hidden}
+#calendar-dialog .calendar-scroll-content{display:block;flex:1 1 auto;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#calendar-dialog #calendar-tables{min-width:0;width:100%}
+#calendar-dialog .table-wrap{width:100%;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+#calendar-dialog .table-wrap table{width:max-content;min-width:100%;max-width:none;table-layout:auto;border-collapse:collapse}
+#calendar-dialog .table-wrap th,#calendar-dialog .table-wrap td{white-space:nowrap;min-width:max-content;padding:12px 18px;vertical-align:middle}
+#calendar-dialog .table-wrap th{font-weight:700}
+#calendar-dialog .calendar-dialog-footer{flex:0 0 auto;display:flex;align-items:center;justify-content:flex-start;padding:16px 0 0;margin-top:8px;border-top:1px solid #e6ecf0;background:#fff}
+#calendar-dialog .calendar-dialog-footer .pill{flex:0 0 auto}
+@media(max-width:767px){
+ #calendar-dialog .calendar-dialog-footer{padding:12px 0 0;margin-top:8px;padding-bottom:0}
+ #calendar-dialog .table-wrap th,#calendar-dialog .table-wrap td{padding:12px 18px;font-size:14px;line-height:20px}
+ #calendar-dialog .calendar-scroll-content{flex:1 1 auto;overflow-y:auto}
+ #calendar-dialog .table-wrap{margin:12px 0 24px}
+}
+@media print{
+ #calendar-dialog .dialog-scroll,#calendar-dialog .calendar-scroll-content{display:block;max-height:none;overflow:visible}
+ #calendar-dialog .table-wrap,#calendar-dialog .table-wrap table{width:100%;max-width:100%;overflow:visible;min-width:0}
+ #calendar-dialog .table-wrap th,#calendar-dialog .table-wrap td{white-space:normal;padding:6px;min-width:0}
+ #calendar-dialog .calendar-dialog-footer{display:none}
+}
