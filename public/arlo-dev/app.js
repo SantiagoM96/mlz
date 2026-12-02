@@ -314,20 +314,29 @@ function route(){const hash=location.hash.slice(1);if(hash==='medios'){document.
 function tableGroups(tax){
  const subset=rows.filter(r=>r.tax===tax);
  const monthLabel=r=>r.month?months[r.month-1]:'Anual';
- const due2=r=>r.secondDuePending||dateFmt(r.secondDue);
- if(['abl','auto','moto','antenas'].includes(tax)){
-   return [{title:titles[tax],headers:['Modalidad','Cuota','Ejercicio','Mes','1er vencimiento','2do vencimiento'],data:subset.map(r=>[r.mode,quotaText(r),r.year,monthLabel(r),dueText(r),due2(r)])}];
- }
- const annual=subset.filter(r=>r.mode==='Anual');
- const monthly=subset.filter(r=>r.mode!=='Anual');
- const result=annual.length?[{title:'Declaración jurada anual',headers:['Régimen','Ejercicio','Vencimiento de entrega de DDJJ'],data:annual.map(r=>[r.regime||'—',r.year,r.ddjjPending?'Fecha a confirmar':dateFmt(r.ddjj)])}]:[];
- for(const reg of [...new Set(monthly.map(r=>r.regime))]){
-   const general=reg==='Régimen General';
-   result.push({title:tax==='publicidad'?'Tasa por Publicidad':general?'Régimen General':'Régimen Simplificado',
-     headers:general?['Modalidad','Mes','Cuota y ejercicio','Entrega de DDJJ','Vencimiento de pago']:['Modalidad','Mes','Cuota y ejercicio','Vencimiento de pago'],
-     data:monthly.filter(r=>r.regime===reg).map(r=>[r.mode,monthLabel(r),quotaText(r)+' · '+r.year,...(general?[dateFmt(r.ddjj)]:[]),dueText(r)])});
- }
- return result;
+ // Orden consistente en todas las tablas; las columnas opcionales aparecen
+ // únicamente si algún registro de ese grupo tiene información para ellas.
+ const groups=tax==='higiene'
+   ?['Simplificado','Régimen General'].filter(reg=>subset.some(r=>r.regime===reg)).map(reg=>({
+     title:reg==='Simplificado'?'Régimen Simplificado':'Régimen General',
+     entries:subset.filter(r=>r.regime===reg)
+   }))
+   :[{title:titles[tax],entries:subset}];
+ return groups.map(({title,entries})=>{
+  const fields=[
+   {key:'month',label:'Mes',value:r=>monthLabel(r)},
+   {key:'mode',label:'Modalidad',value:r=>r.mode},
+   {key:'quota',label:'Cuota',value:r=>quotaText(r)},
+   {key:'year',label:'Año',value:r=>r.year}
+  ];
+  if(entries.some(r=>r.ddjj||r.ddjjPending))
+    fields.push({key:'ddjj',label:'Presentación de DDJJ',value:r=>r.ddjjPending?'Fecha a confirmar':dateFmt(r.ddjj)});
+  if(entries.some(r=>r.firstDue||r.firstDuePending))
+    fields.push({key:'firstDue',label:'1er vencimiento',value:r=>dueText(r)});
+  if(entries.some(r=>r.secondDue||r.secondDuePending))
+    fields.push({key:'secondDue',label:'2do vencimiento',value:r=>r.secondDuePending||dateFmt(r.secondDue)});
+  return {title,headers:fields.map(f=>f.label),data:entries.map(r=>fields.map(f=>f.value(r)))};
+ });
 }
 function openCalendar(tax){activeTax=tax;$('#calendar-title').textContent=titles[tax]+' · '+currentYear;$('#calendar-tables').innerHTML=tableGroups(tax).map(g=>'<section class="table-wrap"><h3>'+esc(g.title)+'</h3><table><thead><tr>'+g.headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+g.data.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></section>').join('');resetCalendarDrawer();calendarDialog.showModal();syncCalendarScrollLock();$('#calendar-dialog .dialog-scroll').scrollTop=0;$('#calendar-dialog .calendar-scroll-content').scrollTop=0}
 function pdf(tax){const sections=tableGroups(tax), pages=[];let lines=[];const flush=()=>{if(lines.length)pages.push(lines);lines=[]};const add=(s,size=11,bold=false)=>{if(lines.length>=43)flush();lines.push({s,size,bold})};add('ARLO | Agencia de Recaudación de Lomas de Zamora',14,true);add(titles[tax]+' - Calendario '+currentYear,18,true);add('Prototipo de desarrollo. Fechas según datos provistos.',10);for(const g of sections){if(lines.length>35)flush();add('',10);add(g.title.toUpperCase(),13,true);const widths=g.headers.map((_,i)=>Math.max(g.headers[i].length,...g.data.map(r=>String(r[i]).length))+2);const row=r=>r.map((v,i)=>String(v).padEnd(widths[i])).join('');const rowSize=currentYear===2027?9:10;add(row(g.headers),rowSize,true);for(const r of g.data)add(row(r),rowSize)}flush();const enc=s=>String(s).replace(/[–—]/g,'-').replace(/°/g,'º').replace(/[^\x20-\xFF]/g,'?').replace(/([\\()])/g,'\\$1');const objs=['<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>'];const ids=[];pages.forEach((p,i)=>{let id=objs.length+1;ids.push(id);const stream='BT\n'+p.map((l,j)=>'/F'+(l.bold?2:1)+' '+l.size+' Tf 1 0 0 1 32 '+(795-j*16)+' Tm ('+enc(l.s)+') Tj').join('\n')+'\nET';objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream')});objs[1]='<< /Type /Pages /Count '+ids.length+' /Kids ['+ids.map(i=>i+' 0 R').join(' ')+'] >>';let out='%PDF-1.4\n',offsets=[0];objs.forEach((o,i)=>{offsets.push(out.length);out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});const xref=out.length;out+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';const blob=new Blob([Uint8Array.from(out,c=>c.charCodeAt(0))],{type:'application/pdf'});const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='ARLO-'+tax+'-'+currentYear+'.pdf';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}
