@@ -335,9 +335,9 @@ function tableGroups(tax){
  return groups.map(({title,entries})=>{
   const fields=[
    {key:'month',label:'Mes',value:r=>monthLabel(r)},
+   {key:'year',label:'Año',value:r=>r.year},
    {key:'mode',label:'Modalidad',value:r=>r.mode},
-   {key:'quota',label:'Cuota',value:r=>quotaText(r)},
-   {key:'year',label:'Año',value:r=>r.year}
+   {key:'quota',label:'Cuota',value:r=>quotaText(r)}
   ];
   if(entries.some(r=>r.ddjj||r.ddjjPending))
     fields.push({key:'ddjj',label:'Presentación de DDJJ',value:r=>r.ddjjPending?'Fecha a confirmar':dateFmt(r.ddjj)});
@@ -352,14 +352,14 @@ function openCalendar(tax){
  activeTax=tax;
  $('#calendar-title').textContent=titles[tax]+' · 2026–2027';
  const sections=tableGroups(tax);
- const hasNext=sections.some(g=>g.statuses.includes('next'));
- $('#calendar-tables').innerHTML=(hasNext?'<p class="calendar-table-legend"><span class="calendar-current-dot" aria-hidden="true"></span>Próximo vencimiento</p>':'')+
- sections.map(g=>'<section class="table-wrap"><h3>'+esc(g.title)+'</h3><table><thead><tr>'+g.headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+
+ // No repetir el título principal ni mostrar una leyenda: solo las tablas se desplazan.
+ $('#calendar-tables').innerHTML=
+ sections.map(g=>'<section class="calendar-table-group">'+(sections.length>1?'<h3 class="calendar-regime-heading">'+esc(g.title)+'</h3>':'')+'<div class="table-wrap" role="region" tabindex="0" aria-label="Tabla de vencimientos de '+esc(g.title)+'"><table><thead><tr>'+g.headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+
  g.data.map((r,i)=>{
    const status=g.statuses[i];
    return '<tr class="calendar-row-'+status+'"'+(status==='next'?' aria-label="Próximo vencimiento"':'')+'>'+
      r.map((v,j)=>'<td>'+(j===0&&status==='next'?'<span class="calendar-current-dot" aria-hidden="true"></span>':'')+esc(v)+'</td>').join('')+'</tr>';
- }).join('')+'</tbody></table></section>').join('');
+ }).join('')+'</tbody></table></div></section>').join('');
  resetCalendarDrawer();calendarDialog.showModal();syncCalendarScrollLock();
  $('#calendar-dialog .dialog-scroll').scrollTop=0;
  $('#calendar-dialog .calendar-scroll-content').scrollTop=0;
