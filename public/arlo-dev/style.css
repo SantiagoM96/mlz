@@ -178,3 +178,85 @@
  #calendar-dialog .table-wrap tbody tr.calendar-row-past td{background:#f1f3f5!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  #calendar-dialog .table-wrap tbody tr.calendar-row-next td{background:#fffaf2!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* Tablas completas: borde uniforme, sin cambios de color por estado. */
+#calendar-dialog .table-wrap tbody tr.calendar-row-past td{
+ border-color:#aaa;
+}
+/* El punto naranja sigue marcando el próximo evento, sin leyenda adicional. */
+#calendar-dialog .calendar-regime-heading{
+ font-size:18px;
+ line-height:24px;
+ margin:12px 0 12px;
+}
+#calendar-dialog .calendar-table-group{
+ min-width:0;
+ width:100%;
+}
+#calendar-dialog .calendar-table-group + .calendar-table-group{margin-top:20px}
+#calendar-dialog .calendar-table-group .table-wrap{
+ margin:0;
+ width:100%;
+}
+/* UI Kit Andy, scrollbar interno dropdown/drawer: 4 px efectivos; Grey 100/400/500. */
+#calendar-dialog .calendar-scroll-content,
+#calendar-dialog .table-wrap{
+ scrollbar-width:thin;
+ scrollbar-color:#888888 #e7e7e7;
+}
+#calendar-dialog .calendar-scroll-content::-webkit-scrollbar,
+#calendar-dialog .table-wrap::-webkit-scrollbar{
+ display:block;
+ width:4px;
+ height:4px;
+}
+#calendar-dialog .calendar-scroll-content::-webkit-scrollbar-track,
+#calendar-dialog .table-wrap::-webkit-scrollbar-track{
+ background:#e7e7e7;
+ border:0;
+ border-radius:999px;
+}
+#calendar-dialog .calendar-scroll-content::-webkit-scrollbar-thumb,
+#calendar-dialog .table-wrap::-webkit-scrollbar-thumb{
+ background:#888888;
+ border:0;
+ border-radius:999px;
+}
+#calendar-dialog .calendar-scroll-content::-webkit-scrollbar-thumb:hover,
+#calendar-dialog .table-wrap::-webkit-scrollbar-thumb:hover{background:#6d6d6d}
+#calendar-dialog .calendar-scroll-content{padding-right:6px}
+#calendar-dialog .table-wrap{padding-bottom:6px}
+/* El botón de cierre desktop comparte diámetro e ícono con los chevrones de las tarjetas. */
+@media(min-width:768px){
+ #calendar-dialog #close-dialog{
+  display:grid;
+  place-items:center;
+  box-sizing:border-box;
+  width:36px;
+  height:36px;
+  min-width:36px;
+  min-height:36px;
+  padding:0;
+  margin:0;
+  line-height:1;
+ }
+ #calendar-dialog #close-dialog .material-symbols-outlined{
+  display:block;
+  font-size:24px;
+  line-height:1;
+  width:24px;
+  height:24px;
+  margin:0;
+  text-align:center;
+ }
+}
+@media(max-width:767px){
+ #calendar-dialog .calendar-scroll-content{scrollbar-width:thin}
+ #calendar-dialog .calendar-scroll-content::-webkit-scrollbar{display:block;width:4px;height:4px}
+ #calendar-dialog .table-wrap{margin:0}
+}
+@media print{
+ #calendar-dialog .calendar-table-group + .calendar-table-group{margin-top:18px}
+ #calendar-dialog .calendar-scroll-content,
+ #calendar-dialog .table-wrap{scrollbar-width:none;padding:0}
+}
