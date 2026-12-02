@@ -263,3 +263,7 @@
 
 /* Arranque sin layout shift: el HTML no se pinta hasta que JS finalice los datos y el render inicial. */
 html.arlo-booting body{visibility:hidden}
+
+/* Fechas de las tarjetas: mantener 20 px también con el indicador naranja. */
+.date-head:has(.days){flex-wrap:wrap;gap:6px 8px}
+.date-head:has(.days) strong{font-size:20px;line-height:1.2;min-width:0}
