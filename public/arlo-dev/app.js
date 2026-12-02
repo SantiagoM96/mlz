@@ -345,7 +345,7 @@ function tableGroups(tax,regime=null){
     fields.push({key:'firstDue',label:'1er vencimiento',value:r=>dueText(r)});
   if(entries.some(r=>r.secondDue||r.secondDuePending))
     fields.push({key:'secondDue',label:'2do vencimiento',value:r=>r.secondDuePending||dateFmt(r.secondDue)});
-  return {title,headers:fields.map(f=>f.label),data:entries.map(r=>fields.map(f=>f.value(r))),statuses:entries.map(rowStatus)};
+  return {title,headers:fields.map(f=>f.label),data:entries.map(r=>fields.map(f=>f.value(r))),keys:fields.map(f=>f.key),statuses:entries.map(rowStatus),nextDates:entries.map(r=>nextDate&&dates(r).includes(nextDate)?nextDate:null),entries};
  });
 }
 function openCalendar(tax,regime=null){
@@ -358,7 +358,13 @@ function openCalendar(tax,regime=null){
  g.data.map((r,i)=>{
    const status=g.statuses[i];
    return '<tr class="calendar-row-'+status+'"'+(status==='next'?' aria-label="Próximo vencimiento"':'')+'>'+
-     r.map((v,j)=>'<td>'+(j===0&&status==='next'?'<span class="calendar-current-dot" aria-hidden="true"></span>':'')+esc(v)+'</td>').join('')+'</tr>';
+     r.map((v,j)=>{
+       const field=g.keys[j],dueDate=g.entries[i][field];
+       const isNextDue=g.nextDates[i]&&['ddjj','firstDue','secondDue'].includes(field)&&dueDate===g.nextDates[i];
+       return '<td'+(isNextDue?' class="calendar-next-due"':'')+'>'+
+         (isNextDue?'<span class="calendar-due-value"><span class="calendar-current-dot" aria-hidden="true"></span><strong>'+esc(v)+'</strong></span>':
+           (j===0&&status==='next'?'<span class="calendar-current-dot" aria-hidden="true"></span>':'')+esc(v))+'</td>';
+     }).join('')+'</tr>';
  }).join('')+'</tbody></table></div></section>').join('');
  resetCalendarDrawer();calendarDialog.showModal();syncCalendarScrollLock();
  $('#calendar-dialog .dialog-scroll').scrollTop=0;
