@@ -260,3 +260,6 @@
  #calendar-dialog .calendar-scroll-content,
  #calendar-dialog .table-wrap{scrollbar-width:none;padding:0}
 }
+
+/* Arranque sin layout shift: el HTML no se pinta hasta que JS finalice los datos y el render inicial. */
+html.arlo-booting body{visibility:hidden}

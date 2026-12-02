@@ -391,6 +391,10 @@ async function start(){try{
  renderPayments();route();
  if(location.hash==='#medios'&&!$('#app').querySelector('.hero')){$('#app').innerHTML=home();$('#medios').scrollIntoView()}
  }catch(e){$('#app').innerHTML='<h1>No se pudo cargar la información</h1><p>Intentá recargar la página.</p>';console.error(e)}
+ finally{
+  // Revelar header, contenido y footer juntos: evita que el footer aparezca solo durante la carga.
+  document.documentElement.classList.remove('arlo-booting');
+ }
 }
 // Drawer de calendario: adaptación del motion de Agenda/Deportes sin dependencias React.
 const calendarDialog = $('#calendar-dialog');
