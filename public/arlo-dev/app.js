@@ -175,7 +175,7 @@ const taxDocuments=[
 ];
 const documentYears={};
 function documentCard(doc){
- if(!doc.file)return '<article class="doc doc-pending">'+icon('description')+'<div>'+esc(doc.title)+'<small>Próximamente disponible</small></div></article>';
+ if(!doc.file)return '<article class="doc doc-pending">'+icon('description')+'<div>'+esc(doc.title)+'<small>Próximamente disponible'+(doc.pendingOwner?' · <strong>Debe '+esc(doc.pendingOwner)+'</strong>':'')+'</small></div></article>';
  const view='./documents/'+encodeURIComponent(doc.file);
  return '<article class="doc doc-linked"><a class="doc-preview" href="'+view+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc('Ver '+doc.title+' en PDF (abre en una nueva pestaña)')+'">'+icon('description')+'<div>'+esc(doc.shortTitle||doc.title)+'<small>PDF · Vista previa en una nueva pestaña</small></div></a><a class="doc-download" href="'+view+'" download="'+esc(doc.file)+'" aria-label="'+esc('Descargar '+doc.title+' en PDF')+'" title="Descargar PDF">'+icon('download')+'<span class="doc-download-label">Descargar</span></a></article>';
 }
@@ -216,7 +216,7 @@ function docs(tax){
   sections+=documentSection('Información útil','Consultá los códigos de Publicidad y Propaganda.',[{title:'Códigos de Publicidad y Propaganda',shortTitle:'Códigos de Publicidad',file:'codigos-publicidad-propaganda-2027.pdf'}]);
   sections+=documentSection('Formularios de DDJJ','Declaración jurada de Derechos de Publicidad y Propaganda y de ocupación o uso de espacios públicos.',[{title:'Declaración Jurada · Derechos de Publicidad y Propaganda, Ocupación y/o Uso de Espacios Públicos',shortTitle:'DDJJ Publicidad y Espacios Públicos',file:'ddjj-publicidad-espacios-publicos.pdf'}]);
  }
- return sections+documentSection('Ordenanzas 2027','Normativa fiscal e impositiva aplicable a las tasas municipales.',[{title:'Ordenanza Impositiva 2027'},{title:'Ordenanza Fiscal 2027'}]);
+ return sections+documentSection('Ordenanzas 2027','Normativa fiscal e impositiva aplicable a las tasas municipales.',[{title:'Ordenanza Impositiva 2027',pendingOwner:'Rentas'},{title:'Ordenanza Fiscal 2027',pendingOwner:'Rentas'}]);
 }
 function nextDueInView(rail){
  const bounds=rail.getBoundingClientRect(),left=bounds.left+rail.clientLeft,right=left+rail.clientWidth;
