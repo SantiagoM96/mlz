@@ -12,21 +12,33 @@ const dayDiff=(a,b)=>Math.round((dateObj(a)-dateObj(b))/86400000);
 const capitalize=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const humanDate=s=>{const d=s.split('-')[2];return d+' '+capitalize(new Intl.DateTimeFormat('es-AR',{month:'long',timeZone:'UTC'}).format(dateObj(s)))};
 const period=r=>(r.month?months[r.month-1]:'Anual')+' - '+r.year;
-let rows=[],months=[],payments=[],current='home',activeTax=null,activeRegime=null,expanded=false,currentYear=2027,calendarYears={};
+let months=[],payments=[],current='home',activeTax=null,activeRegime=null,expanded=false,calendarYears={};
 const visibleNav=()=>nav;
-function yearControl(tax){
- const available=year=>calendarYears[year]?.rows.some(r=>r.tax===tax);
- return '<div class="calendar-year-picker" role="group" aria-label="Ir al año del calendario">'+[2026,2027].map(year=>
- '<button type="button" class="calendar-year-option'+(year===currentYear?' is-active':'')+'" data-year-jump="'+year+'" aria-pressed="'+(year===currentYear)+'"'+(available(year)?'':' disabled aria-label="Sin calendario '+year+' para '+esc(titles[tax])+'"')+'>'+year+'</button>'
- ).join('')+'</div>'
+const periodStart='2026-11-01',periodEnd='2028-01-31';
+const dueFields=['ddjj','firstDue','secondDue'];
+const inCalendarWindow=date=>Boolean(date&&date>=periodStart&&date<=periodEnd);
+function visibleRows(tax,regime=null){
+ const source=[...(calendarYears[2027]?.rows||[]),...(calendarYears[2026]?.rows||[])];
+ const seen=new Set();
+ return source.filter(r=>r.tax===tax&&(!regime||r.regime===regime)).flatMap(r=>{
+  const key=[r.tax,r.tax==='higiene'?r.regime:'',r.year,r.month,r.mode].join('|');
+  if(seen.has(key))return [];
+  const copy={...r};
+  for(const field of dueFields)if(!inCalendarWindow(copy[field]))copy[field]=null;
+  // Solo se publican los períodos con fecha dentro del rango o mes explícitamente informado.
+  copy.ddjjPending=false;
+  for(const field of ['firstDuePending','secondDuePending'])if(!/^Enero 2028/i.test(copy[field]||''))delete copy[field];
+  if(!dueFields.some(field=>copy[field])&&!copy.firstDuePending&&!copy.secondDuePending)return [];
+  seen.add(key);return [copy];
+ });
 }
-function chooseYearIndex(items,year,today=todayISO()){
- const indices=items.map((item,i)=>item.fiscalYear===year?i:-1).filter(i=>i>=0);
- if(!indices.length)return 0;
- const upcoming=indices.find(i=>items[i].date>=today);
- if(upcoming!==undefined)return upcoming;
- const firstWithinYear=indices.find(i=>items[i].date>=year+'-01-01');
- return firstWithinYear??indices[0];
+function nextControl(tax){
+ const available=events(tax).some(e=>!e.pending&&e.date>=todayISO());
+ return '<div class="calendar-year-picker"><button type="button" class="calendar-year-option is-active" data-next-jump'+(available?'':' disabled')+'>Próximo vencimiento</button></div>';
+}
+function chooseNextIndex(items,today=todayISO()){
+ const next=items.findIndex(e=>!e.pending&&e.date>=today);
+ return next<0?Math.max(0,items.length-1):next;
 }
 
 const dueText=r=>r.firstDuePending||dateFmt(r.firstDue);
@@ -37,17 +49,17 @@ function renderPayments(){ $('#payment-groups').innerHTML=groups.map(([k,title,d
 function banner(compact=false){return compact?'<picture class="annual-banner compact-banner"><source media="(max-width:767px)" srcset="./assets/banner-home-mobile.jpg?v=20261124-banners-v1"><img src="./assets/banner-calendar-desktop.jpg?v=20261124-banners-v1" width="1200" height="145" alt="Pago anual 2027 · 2 meses de bonificación · Medios de pago"></picture>':'<div class="annual-banner home-banner"><img class="banner-desktop" src="./assets/banner-home-desktop.jpg?v=20261124-banners-v1" width="1200" height="269" alt="Pago anual 2027 · 2 meses de bonificación · Tasa por Servicios Generales ABL"><img class="banner-mobile" src="./assets/banner-home-mobile.jpg?v=20261124-banners-v1" width="400" height="153" alt="Pago anual 2027 · 2 meses de bonificación"></div>'}
 function home(){return banner()+'<div class="actions">'+[['document_search','Consultar Deuda','Revisá tus deudas, vencimientos y pagos pendientes en un solo lugar.'],['paid','Pagar Tasas','Pagá tus tasas municipales online de forma rápida, simple y segura.']].map(([i,t,d])=>'<a class="action" href="https://sag.lomasdezamora.gov.ar/" target="_blank" rel="noopener noreferrer"><span class="icon">'+icon(i)+'</span><div><h3>'+t+'</h3><p class="muted">'+d+'</p></div></a>').join('')+'</div><section><div class="intro"><h2>Calendario de Pagos</h2><p class="muted">Encontrá el cronograma completo de vencimientos e información tributaria oficial</p></div><div class="tax-grid">'+visibleNav().map(([k,t,i])=>'<a class="tax-card" href="#'+k+'"><span class="icon">'+icon(i)+'</span><div><h3>'+t+'</h3><p class="muted">Ver más</p></div></a>').join('')+'</div></section><section><div class="intro"><h2>¿Qué podés hacer en el Portal de ARLO?</h2><p class="muted">Ahorrá tiempo y resolvé tus trámites de forma online. Consultá tu estado de deuda, pagá tus tasas y descargá tus comprobantes de forma rápida y segura.</p></div><div class="feature-grid">'+features.map(([i,t,d])=>'<article class="feature"><span class="icon">'+icon(i)+'</span><h3>'+t+'</h3><p class="muted">'+d+'</p></article>').join('')+'</div></section>'}
 function events(tax){
- return [2026,2027].flatMap(fiscalYear=>(calendarYears[fiscalYear]?.rows||[])
- .filter(r=>r.tax===tax).flatMap(r=>[
+ return visibleRows(tax).flatMap(r=>[
  ['ddjj','Entrega de DDJJ','ddjj'],['firstDue','Vencimiento de Pago','first'],['secondDue','2° Vencimiento de Pago','second']
- ].filter(([key])=>r[key]).map(([key,label,kind])=>({r,date:r[key],label,kind,fiscalYear}))))
+ ].flatMap(([key,label,kind])=>r[key]?[{r,date:r[key],label,kind,fiscalYear:r.year,pending:false}]:
+ r[key+'Pending']?[{r,date:'2028-01',label,kind,fiscalYear:r.year,pending:true,displayDate:'Enero 2028'}]:[]))
  .sort((a,b)=>a.date.localeCompare(b.date)||a.fiscalYear-b.fiscalYear||String(a.r.quota).localeCompare(String(b.r.quota)));
 }
-function dateCard(e,highlight){let d=dayDiff(e.date,todayISO());return '<article class="date-card" data-fiscal-year="'+e.fiscalYear+'"><div class="date-head"><strong>'+humanDate(e.date)+'</strong>'+(highlight&&d>=0?'<span class="days">'+(d===0?'Vence hoy':'Faltan '+d+(d===1?' día':' días'))+'</span>':'')+'</div><span class="tag '+e.kind+'">'+dueIcon(e.kind)+'<span>'+esc(e.label)+'</span></span><p class="period">'+period(e.r)+' · '+quotaText(e.r)+'</p>'+ (e.r.tax==='higiene'?'<p class="regime">'+esc(e.r.regime==='Simplificado'?'Régimen Simplificado':e.r.regime)+'</p>':'')+(highlight&&d>=0&&e.kind!=='ddjj'?'<a class="pay-link" href="https://sag.lomasdezamora.gov.ar/" target="_blank" rel="noopener noreferrer">Pagar ahora</a>':'')+'</article>'}
+function dateCard(e,highlight){let d=e.pending?null:dayDiff(e.date,todayISO());return '<article class="date-card" data-fiscal-year="'+e.fiscalYear+'"><div class="date-head"><strong>'+esc(e.pending?e.displayDate:humanDate(e.date))+'</strong>'+(highlight&&d!==null&&d>=0?'<span class="days">'+(d===0?'Vence hoy':'Faltan '+d+(d===1?' día':' días'))+'</span>':'')+'</div><span class="tag '+e.kind+'">'+dueIcon(e.kind)+'<span>'+esc(e.label)+'</span></span><p class="period">'+period(e.r)+' · '+quotaText(e.r)+'</p>'+ (e.r.tax==='higiene'?'<p class="regime">'+esc(e.r.regime==='Simplificado'?'Régimen Simplificado':e.r.regime)+'</p>':'')+(highlight&&d!==null&&d>=0&&e.kind!=='ddjj'?'<a class="pay-link" href="https://sag.lomasdezamora.gov.ar/" target="_blank" rel="noopener noreferrer">Pagar ahora</a>':'')+'</article>'}
 function calendar(tax){
- const all=events(tax),next=chooseYearIndex(all,currentYear),upcoming=all.find(e=>e.date>=todayISO())?.date;
- const pending=rows.filter(r=>r.tax===tax&&(r.ddjjPending||r.firstDuePending||r.secondDuePending));
- return '<section class="calendar-section" data-tax="'+tax+'"><div class="heading-row"><div class="calendar-heading-main"><h1>'+titles[tax]+'</h1><p class="muted">Informate sobre todas las fechas de vencimiento y descargate el calendario completo.</p>'+yearControl(tax)+'</div><div class="arrows"><button data-dir="-1" aria-label="Vencimientos anteriores">'+icon('chevron_left')+'</button><button data-dir="1" aria-label="Vencimientos siguientes">'+icon('chevron_right')+'</button></div></div><div class="rail" tabindex="0" aria-label="Vencimientos de '+titles[tax]+' de 2026 y 2027" data-start="'+next+'">'+all.map(e=>dateCard(e,e.date===upcoming)).join('')+'</div>'+(pending.length?'<p class="notice">Hay '+pending.length+' fecha'+(pending.length===1?'':'s')+' pendiente'+(pending.length===1?'':'s')+' de precisar. Consultá el calendario completo.</p>':'')+'<div class="controls">'+(tax==='higiene'?'<button class="pill" data-open="higiene" data-regime="Régimen General">'+icon('visibility')+' Calendario de Régimen General</button><button class="pill" data-open="higiene" data-regime="Simplificado">'+icon('visibility')+' Calendario de Régimen Simplificado</button>':'<button class="pill" data-open="'+tax+'">'+icon('visibility')+' Ver calendario completo</button>')+(tax==='higiene'?'<button class="pill" data-pdf-both="higiene">'+icon('download')+' Descargar calendarios completos en PDF</button>':'<button class="pill" data-pdf="'+tax+'">'+icon('download')+' Descargar calendario completo en PDF</button>')+'</div></section>';
+ const all=events(tax),next=chooseNextIndex(all),upcoming=all.find(e=>!e.pending&&e.date>=todayISO())?.date;
+ const pending=visibleRows(tax).filter(r=>r.firstDuePending||r.secondDuePending);
+ return '<section class="calendar-section" data-tax="'+tax+'"><div class="heading-row"><div class="calendar-heading-main"><h1>'+titles[tax]+'</h1><p class="muted">Informate sobre todas las fechas de vencimiento y descargate el calendario completo.</p>'+nextControl(tax)+'</div><div class="arrows"><button data-dir="-1" aria-label="Vencimientos anteriores">'+icon('chevron_left')+'</button><button data-dir="1" aria-label="Vencimientos siguientes">'+icon('chevron_right')+'</button></div></div><div class="rail" tabindex="0" aria-label="Vencimientos de '+titles[tax]+' de noviembre de 2026 a enero de 2028" data-start="'+next+'">'+all.map(e=>dateCard(e,!e.pending&&e.date===upcoming)).join('')+'</div>'+(pending.length?'<p class="notice">Hay '+pending.length+' fecha'+(pending.length===1?'':'s')+' pendiente'+(pending.length===1?'':'s')+' de precisar. Consultá el calendario completo.</p>':'')+'<div class="controls">'+(tax==='higiene'?'<button class="pill" data-open="higiene" data-regime="Régimen General">'+icon('visibility')+' Calendario de Régimen General</button><button class="pill" data-open="higiene" data-regime="Simplificado">'+icon('visibility')+' Calendario de Régimen Simplificado</button>':'<button class="pill" data-open="'+tax+'">'+icon('visibility')+' Ver calendario completo</button>')+(tax==='higiene'?'<button class="pill" data-pdf-both="higiene">'+icon('download')+' Descargar calendarios completos en PDF</button>':'<button class="pill" data-pdf="'+tax+'">'+icon('download')+' Descargar calendario completo en PDF</button>')+'</div></section>';
 }
 
 const taxDocuments=[
@@ -171,7 +183,8 @@ function documentSection(title,description,items){
  return '<section class="documents"><h3>'+esc(title)+'</h3><p class="muted">'+esc(description)+'</p><div class="document-grid">'+items.map(documentCard).join('')+'</div></section>';
 }
 function yearDocumentSection(key,title,description,items){
- const years=[...new Set([2027,2026,...items.map(d=>d.year)])].sort((a,b)=>b-a);
+ const availableYears=[...new Set(items.map(d=>d.year))].sort((a,b)=>b-a);
+ const years=key==='simplified'?availableYears.slice(0,2):[...new Set([2027,2026,...availableYears])].sort((a,b)=>b-a);
  const selected=years.includes(documentYears[key])?documentYears[key]:years[0];
  const tabs=years.map(year=>'<button type="button" role="tab" id="doc-tab-'+key+'-'+year+'" aria-controls="doc-panel-'+key+'-'+year+'" aria-selected="'+(year===selected)+'" tabindex="'+(year===selected?'0':'-1')+'" data-document-year="'+year+'" data-document-group="'+key+'">'+year+'</button>').join('');
  const panels=years.map(year=>{
@@ -197,19 +210,19 @@ function docs(tax){
  let sections='';
  if(tax==='higiene'){
   sections+=documentSection('Información útil','Consultá la constancia de categorización para Seguridad e Higiene.',[{title:'Constancia de Categorización'}]);
-  sections+=yearDocumentSection('simplified','Valores del Régimen Simplificado','Elegí el año para consultar los documentos disponibles.',taxDocuments.filter(d=>d.group==='simplified'));
+  sections+=yearDocumentSection('simplified','Valores del Régimen Simplificado','Elegí el año para consultar los valores. Cada documento rige desde el período indicado hasta la publicación de nuevos valores.',taxDocuments.filter(d=>d.group==='simplified'));
   sections+=yearDocumentSection('minimum','Mínimos','Consultá los mínimos publicados del año seleccionado, del período más reciente al más antiguo.',taxDocuments.filter(d=>d.group==='minimum'));
   sections+=documentSection('Formularios de DDJJ','Formularios vigentes para todos los años, para completar y presentar.',taxDocuments.filter(d=>d.group==='form'));
  }else if(tax==='publicidad'){
-  sections+=documentSection('Información útil','Documentación de Publicidad y Propaganda pendiente de confirmación.',[{title:'Códigos de Publicidad'}]);
-  sections+=documentSection('Formularios de DDJJ','Declaración jurada de Derechos de Publicidad y Propaganda.',[{title:'DDJJ Publicidad y Propaganda / Ocupación de Espacios Públicos'}]);
+  sections+=documentSection('Información útil','Consultá los códigos de Publicidad y Propaganda.',[{title:'Códigos de Publicidad y Propaganda',shortTitle:'Códigos de Publicidad',file:'codigos-publicidad-propaganda-2027.pdf'}]);
+  sections+=documentSection('Formularios de DDJJ','Declaración jurada de Derechos de Publicidad y Propaganda y de ocupación o uso de espacios públicos.',[{title:'Declaración Jurada · Derechos de Publicidad y Propaganda, Ocupación y/o Uso de Espacios Públicos',shortTitle:'DDJJ Publicidad y Espacios Públicos',file:'ddjj-publicidad-espacios-publicos.pdf'}]);
  }
- return sections+yearDocumentSection('ordinances','Ordenanzas','Normativa fiscal e impositiva aplicable a todas las tasas municipales, organizada por año.',taxDocuments.filter(d=>d.group==='ordinance'));
+ return sections+documentSection('Ordenanzas 2027','Normativa fiscal e impositiva aplicable a las tasas municipales.',[{title:'Ordenanza Impositiva 2027'},{title:'Ordenanza Fiscal 2027'}]);
 }
 function setArrowState(rail){let holder=rail.closest('.calendar-section');holder.querySelector('[data-dir="-1"]').disabled=rail.scrollLeft<=2;holder.querySelector('[data-dir="1"]').disabled=rail.scrollLeft>=rail.scrollWidth-rail.clientWidth-2}
 function initRails(){document.querySelectorAll('.rail').forEach(rail=>{
   const start=Number(rail.dataset.start);
-  const oldBehavior=rail.style.scrollBehavior;rail.style.scrollBehavior='auto';rail.scrollLeft=start*304;rail.style.scrollBehavior=oldBehavior;
+  const oldBehavior=rail.style.scrollBehavior;rail.style.scrollBehavior='auto';const initial=rail.children[start];if(initial)rail.scrollLeft=initial.offsetLeft-rail.offsetLeft;rail.style.scrollBehavior=oldBehavior;
   setArrowState(rail);
   rail.addEventListener('scroll',()=>setArrowState(rail),{passive:true});
   let pointerId=null,originX=0,originScroll=0,dragged=false,settleFrame=null,wheelTimer=null;
@@ -306,14 +319,14 @@ function initRails(){document.querySelectorAll('.rail').forEach(rail=>{
     rail.scrollBy({left:(e.key==='ArrowRight'?1:-1)*304,behavior:'smooth'});
   });
 })}
-function route(){const hash=location.hash.slice(1);if(hash==='medios'){document.getElementById('medios').scrollIntoView();return}current=visibleNav().some(n=>n[0]===hash)?hash:'home';if(current==='antenas'&&currentYear===2026){currentYear=2027;rows=calendarYears[2027].rows;months=calendarYears[2027].months}$('#app').innerHTML=current==='home'?home():'<a href="#home" class="pill back">'+icon('chevron_left')+' Atrás</a>'+calendar(current)+(current==='auto'?calendar('moto'):'')+banner(true)+docs(current);document.title=(current==='home'?'Calendario de pagos':titles[current])+' · ARLO';window.scrollTo({top:0,left:0,behavior:'instant'});initRails()}
+function route(){const hash=location.hash.slice(1);if(hash==='medios'){document.getElementById('medios').scrollIntoView();return}current=visibleNav().some(n=>n[0]===hash)?hash:'home';$('#app').innerHTML=current==='home'?home():'<a href="#home" class="pill back">'+icon('chevron_left')+' Atrás</a>'+calendar(current)+(current==='auto'?calendar('moto'):'')+banner(true)+docs(current);document.title=(current==='home'?'Calendario de pagos':titles[current])+' · ARLO';window.scrollTo({top:0,left:0,behavior:'instant'});initRails()}
 function tableGroups(tax,regime=null){
- // Igual que las tarjetas: la tabla incluye todos los registros disponibles de 2026 y 2027.
- const subset=[2026,2027].flatMap(fiscalYear=>(calendarYears[fiscalYear]?.rows||[]).filter(r=>r.tax===tax&&(tax!=='higiene'||!regime||r.regime===regime)));
+ // Fuente compartida con tarjetas y PDF, filtrada por fecha de vencimiento.
+ const subset=visibleRows(tax,regime);
  const monthLabel=r=>r.month?months[r.month-1]:'Anual';
  const dates=r=>[r.ddjj,r.firstDue,r.secondDue].filter(Boolean).sort();
  const today=todayISO();
- const nextDate=events(tax).filter(e=>!regime||e.r.regime===regime).find(e=>e.date>=today)?.date;
+ const nextDate=events(tax).filter(e=>!regime||e.r.regime===regime).find(e=>!e.pending&&e.date>=today)?.date;
  const rowStatus=r=>{
    if(nextDate&&dates(r).includes(nextDate))return 'next';
    const known=dates(r);
@@ -350,7 +363,7 @@ function tableGroups(tax,regime=null){
 }
 function openCalendar(tax,regime=null){
  activeTax=tax;activeRegime=tax==='higiene'?regime:null;
- $('#calendar-title').textContent=titles[tax]+(activeRegime?' · '+(activeRegime==='Simplificado'?'Régimen Simplificado':'Régimen General'):'')+' · 2026–2027';
+ $('#calendar-title').textContent=titles[tax]+(activeRegime?' · '+(activeRegime==='Simplificado'?'Régimen Simplificado':'Régimen General'):'')+' · Nov. 2026–Ene. 2028';
  const sections=tableGroups(tax,activeRegime);
  // No repetir el título principal ni mostrar una leyenda: solo las tablas se desplazan.
  $('#calendar-tables').innerHTML=
@@ -370,14 +383,14 @@ function openCalendar(tax,regime=null){
  $('#calendar-dialog .dialog-scroll').scrollTop=0;
  $('#calendar-dialog .calendar-scroll-content').scrollTop=0;
 }
-function pdfBlob(tax,regime=null){const sections=tableGroups(tax,regime), pages=[];let lines=[];const flush=()=>{if(lines.length)pages.push(lines);lines=[]};const add=(s,size=11,bold=false)=>{if(lines.length>=43)flush();lines.push({s,size,bold})};add('ARLO | Agencia de Recaudación de Lomas de Zamora',14,true);add(titles[tax]+(regime?' - '+regime:'')+' - Calendario 2026-2027',18,true);add('Prototipo de desarrollo. Fechas según datos provistos.',10);for(const g of sections){if(lines.length>35)flush();add('',10);add(g.title.toUpperCase(),13,true);const widths=g.headers.map((_,i)=>Math.max(g.headers[i].length,...g.data.map(r=>String(r[i]).length))+2);const row=r=>r.map((v,i)=>String(v).padEnd(widths[i])).join('');const rowSize=currentYear===2027?9:10;add(row(g.headers),rowSize,true);for(const r of g.data)add(row(r),rowSize)}flush();const enc=s=>String(s).replace(/[–—]/g,'-').replace(/°/g,'º').replace(/[^\x20-\xFF]/g,'?').replace(/([\\()])/g,'\\$1');const objs=['<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>'];const ids=[];pages.forEach((p,i)=>{let id=objs.length+1;ids.push(id);const stream='BT\n'+p.map((l,j)=>'/F'+(l.bold?2:1)+' '+l.size+' Tf 1 0 0 1 32 '+(795-j*16)+' Tm ('+enc(l.s)+') Tj').join('\n')+'\nET';objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream')});objs[1]='<< /Type /Pages /Count '+ids.length+' /Kids ['+ids.map(i=>i+' 0 R').join(' ')+'] >>';let out='%PDF-1.4\n',offsets=[0];objs.forEach((o,i)=>{offsets.push(out.length);out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});const xref=out.length;out+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';return Uint8Array.from(out,c=>c.charCodeAt(0))}
+function pdfBlob(tax,regime=null){const sections=tableGroups(tax,regime), pages=[];let lines=[];const flush=()=>{if(lines.length)pages.push(lines);lines=[]};const add=(s,size=11,bold=false)=>{if(lines.length>=43)flush();lines.push({s,size,bold})};add('ARLO | Agencia de Recaudación de Lomas de Zamora',14,true);add(titles[tax]+(regime?' - '+regime:'')+' - Calendario nov. 2026-ene. 2028',18,true);add('Prototipo de desarrollo. Fechas según datos provistos.',10);for(const g of sections){if(lines.length>35)flush();add('',10);add(g.title.toUpperCase(),13,true);const widths=g.headers.map((_,i)=>Math.max(g.headers[i].length,...g.data.map(r=>String(r[i]).length))+2);const row=r=>r.map((v,i)=>String(v).padEnd(widths[i])).join('');const rowSize=9;add(row(g.headers),rowSize,true);for(const r of g.data)add(row(r),rowSize)}flush();const enc=s=>String(s).replace(/[–—]/g,'-').replace(/°/g,'º').replace(/[^\x20-\xFF]/g,'?').replace(/([\\()])/g,'\\$1');const objs=['<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>'];const ids=[];pages.forEach((p,i)=>{let id=objs.length+1;ids.push(id);const stream='BT\n'+p.map((l,j)=>'/F'+(l.bold?2:1)+' '+l.size+' Tf 1 0 0 1 32 '+(795-j*16)+' Tm ('+enc(l.s)+') Tj').join('\n')+'\nET';objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream')});objs[1]='<< /Type /Pages /Count '+ids.length+' /Kids ['+ids.map(i=>i+' 0 R').join(' ')+'] >>';let out='%PDF-1.4\n',offsets=[0];objs.forEach((o,i)=>{offsets.push(out.length);out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});const xref=out.length;out+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';return Uint8Array.from(out,c=>c.charCodeAt(0))}
 function downloadBlob(blob,filename){
  const url=URL.createObjectURL(blob),link=document.createElement('a');
  link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function pdf(tax,regime=null){
- downloadBlob(new Blob([pdfBlob(tax,regime)],{type:'application/pdf'}),'ARLO-'+tax+(regime?'-'+(regime==='Simplificado'?'simplificado':'general'):'')+'-2026-2027.pdf');
+ downloadBlob(new Blob([pdfBlob(tax,regime)],{type:'application/pdf'}),'ARLO-'+tax+(regime?'-'+(regime==='Simplificado'?'simplificado':'general'):'')+'-nov2026-ene2028.pdf');
 }
 // ZIP almacenado (sin compresión): evita que el navegador bloquee una segunda descarga automática.
 function zipDocuments(files){
@@ -404,34 +417,27 @@ function zipDocuments(files){
 function downloadBothCalendars(tax){
  if(tax!=='higiene')return;
  const files=[
-  {name:'ARLO-higiene-regimen-general-2026-2027.pdf',data:pdfBlob(tax,'Régimen General')},
-  {name:'ARLO-higiene-regimen-simplificado-2026-2027.pdf',data:pdfBlob(tax,'Simplificado')}
+  {name:'ARLO-higiene-regimen-general-nov2026-ene2028.pdf',data:pdfBlob(tax,'Régimen General')},
+  {name:'ARLO-higiene-regimen-simplificado-nov2026-ene2028.pdf',data:pdfBlob(tax,'Simplificado')}
  ];
- downloadBlob(zipDocuments(files),'ARLO-higiene-calendarios-completos-2026-2027.zip');
+ downloadBlob(zipDocuments(files),'ARLO-higiene-calendarios-completos-nov2026-ene2028.zip');
 }
-function jumpToFiscalYear(year){
- if(!calendarYears[year])return;
- currentYear=year;rows=calendarYears[year].rows;months=calendarYears[year].months;
- document.querySelectorAll('.calendar-year-option').forEach(button=>{
-  const active=Number(button.dataset.yearJump)===year;button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',String(active));
- });
- document.querySelectorAll('.calendar-section').forEach(section=>{
-  const rail=section.querySelector('.rail'),index=chooseYearIndex(events(section.dataset.tax),year);
-  const item=rail.children[index];if(!item)return;
-  rail.scrollTo({left:item.offsetLeft-rail.offsetLeft,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
- });
+function jumpToNextDue(section){
+ const rail=section.querySelector('.rail'),index=chooseNextIndex(events(section.dataset.tax));
+ const item=rail.children[index];if(!item)return;
+ rail.scrollTo({left:item.offsetLeft-rail.offsetLeft,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
 }
 
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.yearJump){jumpToFiscalYear(Number(b.dataset.yearJump));return}if(b.dataset.dir){const rail=b.closest('.calendar-section').querySelector('.rail');rail.scrollBy({left:Number(b.dataset.dir)*304,behavior:'smooth'})}if(b.dataset.open)openCalendar(b.dataset.open,b.dataset.regime||null);if(b.dataset.pdf)pdf(b.dataset.pdf);if(b.dataset.pdfBoth)downloadBothCalendars(b.dataset.pdfBoth);if(b.id==='close-dialog')closeCalendarDrawer();if(b.id==='print-calendar'&&activeTax)pdf(activeTax,activeRegime);if(b.id==='expand-cgm'){expanded=!expanded;renderPayments()}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-next-jump')){jumpToNextDue(b.closest('.calendar-section'));return}if(b.dataset.dir){const rail=b.closest('.calendar-section').querySelector('.rail');rail.scrollBy({left:Number(b.dataset.dir)*304,behavior:'smooth'})}if(b.dataset.open)openCalendar(b.dataset.open,b.dataset.regime||null);if(b.dataset.pdf)pdf(b.dataset.pdf);if(b.dataset.pdfBoth)downloadBothCalendars(b.dataset.pdfBoth);if(b.id==='close-dialog')closeCalendarDrawer();if(b.id==='print-calendar'&&activeTax)pdf(activeTax,activeRegime);if(b.id==='expand-cgm'){expanded=!expanded;renderPayments()}});
 $('#calendar-dialog').addEventListener('click',e=>{if(e.target!==calendarDialog)return;const r=calendarDialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeCalendarDrawer()});
 window.addEventListener('hashchange',route);
 async function start(){try{
  const [cal26,cal27,pay]=await Promise.all([
  fetch('./data/vencimientos.json').then(r=>{if(!r.ok)throw Error('No se pudo cargar calendario 2026');return r.json()}),
- fetch('./data/vencimientos-2027.json?v=20261124-cuota12-v2').then(r=>{if(!r.ok)throw Error('No se pudo cargar calendario 2027');return r.json()}),
+ fetch('./data/vencimientos-2027.json?v=20261203-source-v1').then(r=>{if(!r.ok)throw Error('No se pudo cargar calendario 2027');return r.json()}),
  fetch('./data/medios-pago.json').then(r=>{if(!r.ok)throw Error('No se pudo cargar medios de pago');return r.json()})
  ]);
- calendarYears={2026:cal26,2027:cal27};rows=cal27.rows;months=cal27.months;payments=pay.rows;
+ calendarYears={2026:cal26,2027:cal27};months=cal27.months;payments=pay.rows;
  renderPayments();route();
  if(location.hash==='#medios'&&!$('#app').querySelector('.hero')){$('#app').innerHTML=home();$('#medios').scrollIntoView()}
  }catch(e){$('#app').innerHTML='<h1>No se pudo cargar la información</h1><p>Intentá recargar la página.</p>';console.error(e)}

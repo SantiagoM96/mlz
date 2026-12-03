@@ -1,5 +1,5 @@
 {
-  "source": "Calendario 2027 provisto por Contabilidad; se conservan fechas, períodos y registros tal como figuran en la planilla",
+  "source": "CALENDARIO IMPOSITIVO ARLO · CALENDARIOS 2027 · cotejado 03/12/2026; los vencimientos de enero 2028 no tienen día confirmado.",
   "calendarYear": 2027,
   "months": [
     "Enero",
@@ -77,7 +77,7 @@
       "month": 3,
       "ddjj": null,
       "firstDue": "2027-03-18",
-      "secondDue": "2027-03-25",
+      "secondDue": "2027-03-29",
       "ddjjPending": false
     },
     {
@@ -683,20 +683,6 @@
       "ddjjPending": false
     },
     {
-      "id": "publicidad-2027-base-DJ Anual-47",
-      "tax": "publicidad",
-      "category": "Publicidad y Propaganda",
-      "mode": "Anual",
-      "regime": "",
-      "quota": "DJ Anual",
-      "year": 2027,
-      "month": null,
-      "ddjj": "2027-02-15",
-      "firstDue": null,
-      "secondDue": null,
-      "ddjjPending": false
-    },
-    {
       "id": "publicidad-2027-base-12-48",
       "tax": "publicidad",
       "category": "Publicidad y Propaganda",
@@ -707,6 +693,20 @@
       "month": 12,
       "ddjj": null,
       "firstDue": "2027-01-22",
+      "secondDue": null,
+      "ddjjPending": false
+    },
+    {
+      "id": "publicidad-2027-base-DJ Anual-47",
+      "tax": "publicidad",
+      "category": "Publicidad y Propaganda",
+      "mode": "Anual",
+      "regime": "",
+      "quota": "DJ Anual",
+      "year": 2027,
+      "month": null,
+      "ddjj": "2027-02-15",
+      "firstDue": null,
       "secondDue": null,
       "ddjjPending": false
     },
@@ -877,21 +877,7 @@
       "firstDue": null,
       "secondDue": null,
       "ddjjPending": false,
-      "firstDuePending": "Enero 2028 · día a confirmar"
-    },
-    {
-      "id": "antenas-2027-base-Anual-61",
-      "tax": "antenas",
-      "category": "Antenas",
-      "mode": "Anual",
-      "regime": "",
-      "quota": "Anual",
-      "year": 2027,
-      "month": null,
-      "ddjj": null,
-      "firstDue": "2026-12-18",
-      "secondDue": null,
-      "ddjjPending": false
+      "firstDuePending": "Enero 2028"
     },
     {
       "id": "antenas-2027-base-12-62",
@@ -904,6 +890,20 @@
       "month": 12,
       "ddjj": null,
       "firstDue": "2027-01-22",
+      "secondDue": null,
+      "ddjjPending": false
+    },
+    {
+      "id": "antenas-2027-base-Anual-61",
+      "tax": "antenas",
+      "category": "Antenas",
+      "mode": "Anual",
+      "regime": "",
+      "quota": "Anual",
+      "year": 2027,
+      "month": null,
+      "ddjj": null,
+      "firstDue": "2026-12-18",
       "secondDue": null,
       "ddjjPending": false
     },
@@ -1074,7 +1074,7 @@
       "firstDue": null,
       "secondDue": null,
       "ddjjPending": false,
-      "firstDuePending": "Enero 2028 · día a confirmar"
+      "firstDuePending": "Enero 2028"
     }
   ]
 }
