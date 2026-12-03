@@ -183,8 +183,7 @@ function documentSection(title,description,items){
  return '<section class="documents"><h3>'+esc(title)+'</h3><p class="muted">'+esc(description)+'</p><div class="document-grid">'+items.map(documentCard).join('')+'</div></section>';
 }
 function yearDocumentSection(key,title,description,items){
- const availableYears=[...new Set(items.map(d=>d.year))].sort((a,b)=>b-a);
- const years=key==='simplified'?availableYears.slice(0,2):[...new Set([2027,2026,...availableYears])].sort((a,b)=>b-a);
+ const years=[2027,2026];
  const selected=years.includes(documentYears[key])?documentYears[key]:years[0];
  const tabs=years.map(year=>'<button type="button" role="tab" id="doc-tab-'+key+'-'+year+'" aria-controls="doc-panel-'+key+'-'+year+'" aria-selected="'+(year===selected)+'" tabindex="'+(year===selected?'0':'-1')+'" data-document-year="'+year+'" data-document-group="'+key+'">'+year+'</button>').join('');
  const panels=years.map(year=>{
