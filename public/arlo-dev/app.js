@@ -34,7 +34,7 @@ function visibleRows(tax,regime=null){
 }
 function nextControl(tax){
  const available=events(tax).some(e=>!e.pending&&e.date>=todayISO());
- return '<div class="calendar-year-picker"><button type="button" class="calendar-year-option is-active" data-next-jump'+(available?'':' disabled')+'>Próximo vencimiento</button></div>';
+ return '<div class="calendar-year-picker"><button type="button" class="calendar-year-option'+(available?' is-active':'')+'" data-next-jump aria-pressed="'+available+'"'+(available?'':' disabled')+'>Próximo vencimiento</button></div>';
 }
 function chooseNextIndex(items,today=todayISO()){
  const next=items.findIndex(e=>!e.pending&&e.date>=today);
@@ -55,7 +55,7 @@ function events(tax){
  r[key+'Pending']?[{r,date:'2028-01',label,kind,fiscalYear:r.year,pending:true,displayDate:'Enero 2028'}]:[]))
  .sort((a,b)=>a.date.localeCompare(b.date)||a.fiscalYear-b.fiscalYear||String(a.r.quota).localeCompare(String(b.r.quota)));
 }
-function dateCard(e,highlight){let d=e.pending?null:dayDiff(e.date,todayISO());return '<article class="date-card" data-fiscal-year="'+e.fiscalYear+'"><div class="date-head"><strong>'+esc(e.pending?e.displayDate:humanDate(e.date))+'</strong>'+(highlight&&d!==null&&d>=0?'<span class="days">'+(d===0?'Vence hoy':'Faltan '+d+(d===1?' día':' días'))+'</span>':'')+'</div><span class="tag '+e.kind+'">'+dueIcon(e.kind)+'<span>'+esc(e.label)+'</span></span><p class="period">'+period(e.r)+' · '+quotaText(e.r)+'</p>'+ (e.r.tax==='higiene'?'<p class="regime">'+esc(e.r.regime==='Simplificado'?'Régimen Simplificado':e.r.regime)+'</p>':'')+(highlight&&d!==null&&d>=0&&e.kind!=='ddjj'?'<a class="pay-link" href="https://sag.lomasdezamora.gov.ar/" target="_blank" rel="noopener noreferrer">Pagar ahora</a>':'')+'</article>'}
+function dateCard(e,highlight){let d=e.pending?null:dayDiff(e.date,todayISO());return '<article class="date-card" data-fiscal-year="'+e.fiscalYear+'"'+(highlight?' data-next-due':'')+'><div class="date-head"><strong>'+esc(e.pending?e.displayDate:humanDate(e.date))+'</strong>'+(highlight&&d!==null&&d>=0?'<span class="days">'+(d===0?'Vence hoy':'Faltan '+d+(d===1?' día':' días'))+'</span>':'')+'</div><span class="tag '+e.kind+'">'+dueIcon(e.kind)+'<span>'+esc(e.label)+'</span></span><p class="period">'+period(e.r)+' · '+quotaText(e.r)+'</p>'+ (e.r.tax==='higiene'?'<p class="regime">'+esc(e.r.regime==='Simplificado'?'Régimen Simplificado':e.r.regime)+'</p>':'')+(highlight&&d!==null&&d>=0&&e.kind!=='ddjj'?'<a class="pay-link" href="https://sag.lomasdezamora.gov.ar/" target="_blank" rel="noopener noreferrer">Pagar ahora</a>':'')+'</article>'}
 function calendar(tax){
  const all=events(tax),next=chooseNextIndex(all),upcoming=all.find(e=>!e.pending&&e.date>=todayISO())?.date;
  const pending=visibleRows(tax).filter(r=>r.firstDuePending||r.secondDuePending);
@@ -218,10 +218,30 @@ function docs(tax){
  }
  return sections+documentSection('Ordenanzas 2027','Normativa fiscal e impositiva aplicable a las tasas municipales.',[{title:'Ordenanza Impositiva 2027'},{title:'Ordenanza Fiscal 2027'}]);
 }
-function setArrowState(rail){let holder=rail.closest('.calendar-section');holder.querySelector('[data-dir="-1"]').disabled=rail.scrollLeft<=2;holder.querySelector('[data-dir="1"]').disabled=rail.scrollLeft>=rail.scrollWidth-rail.clientWidth-2}
+function nextDueInView(rail){
+ const bounds=rail.getBoundingClientRect(),left=bounds.left+rail.clientLeft,right=left+rail.clientWidth;
+ return [...rail.querySelectorAll('[data-next-due]')].some(card=>{
+  const rect=card.getBoundingClientRect();
+  return Math.min(rect.right,right)-Math.max(rect.left,left)>1;
+ });
+}
+function syncNextControl(rail){
+ const button=rail.closest('.calendar-section').querySelector('[data-next-jump]');
+ const active=!button.disabled&&nextDueInView(rail);
+ button.classList.toggle('is-active',active);
+ button.setAttribute('aria-pressed',String(active));
+}
+function setArrowState(rail){
+ const holder=rail.closest('.calendar-section');
+ holder.querySelector('[data-dir="-1"]').disabled=rail.scrollLeft<=2;
+ holder.querySelector('[data-dir="1"]').disabled=rail.scrollLeft>=rail.scrollWidth-rail.clientWidth-2;
+ syncNextControl(rail);
+}
+const railTarget=(rail,card)=>Math.max(0,Math.min(rail.scrollWidth-rail.clientWidth,rail.scrollLeft+card.getBoundingClientRect().left-rail.getBoundingClientRect().left-rail.clientLeft));
+window.addEventListener('resize',()=>document.querySelectorAll('.rail').forEach(setArrowState),{passive:true});
 function initRails(){document.querySelectorAll('.rail').forEach(rail=>{
   const start=Number(rail.dataset.start);
-  const oldBehavior=rail.style.scrollBehavior;rail.style.scrollBehavior='auto';const initial=rail.children[start];if(initial)rail.scrollLeft=initial.offsetLeft-rail.offsetLeft;rail.style.scrollBehavior=oldBehavior;
+  const oldBehavior=rail.style.scrollBehavior;rail.style.scrollBehavior='auto';const initial=rail.children[start];if(initial)rail.scrollLeft=railTarget(rail,initial);rail.style.scrollBehavior=oldBehavior;
   setArrowState(rail);
   rail.addEventListener('scroll',()=>setArrowState(rail),{passive:true});
   let pointerId=null,originX=0,originScroll=0,dragged=false,settleFrame=null,wheelTimer=null;
@@ -263,6 +283,14 @@ function initRails(){document.querySelectorAll('.rail').forEach(rail=>{
     };
     settleFrame=requestAnimationFrame(frame);
   };
+  rail.closest('.calendar-section').querySelector('[data-next-jump]').addEventListener('click',()=>{
+    const card=rail.querySelector('[data-next-due]');
+    if(!card)return;
+    if(wheelTimer!==null){clearTimeout(wheelTimer);wheelTimer=null}
+    stopSettle();
+    settleTo(railTarget(rail,card));
+    syncNextControl(rail);
+  });
   rail.addEventListener('pointerdown',e=>{
     if(e.pointerType!=='mouse'||e.button!==0||pointerId!==null||e.target.closest('a,button,input,select,textarea,[role="button"]'))return;
     if(wheelTimer!==null){clearTimeout(wheelTimer);wheelTimer=null}
@@ -421,13 +449,7 @@ function downloadBothCalendars(tax){
  ];
  downloadBlob(zipDocuments(files),'ARLO-higiene-calendarios-completos-nov2026-ene2028.zip');
 }
-function jumpToNextDue(section){
- const rail=section.querySelector('.rail'),index=chooseNextIndex(events(section.dataset.tax));
- const item=rail.children[index];if(!item)return;
- rail.scrollTo({left:item.offsetLeft-rail.offsetLeft,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-}
-
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-next-jump')){jumpToNextDue(b.closest('.calendar-section'));return}if(b.dataset.dir){const rail=b.closest('.calendar-section').querySelector('.rail');rail.scrollBy({left:Number(b.dataset.dir)*304,behavior:'smooth'})}if(b.dataset.open)openCalendar(b.dataset.open,b.dataset.regime||null);if(b.dataset.pdf)pdf(b.dataset.pdf);if(b.dataset.pdfBoth)downloadBothCalendars(b.dataset.pdfBoth);if(b.id==='close-dialog')closeCalendarDrawer();if(b.id==='print-calendar'&&activeTax)pdf(activeTax,activeRegime);if(b.id==='expand-cgm'){expanded=!expanded;renderPayments()}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-next-jump'))return;if(b.dataset.dir){const rail=b.closest('.calendar-section').querySelector('.rail');rail.scrollBy({left:Number(b.dataset.dir)*304,behavior:'smooth'})}if(b.dataset.open)openCalendar(b.dataset.open,b.dataset.regime||null);if(b.dataset.pdf)pdf(b.dataset.pdf);if(b.dataset.pdfBoth)downloadBothCalendars(b.dataset.pdfBoth);if(b.id==='close-dialog')closeCalendarDrawer();if(b.id==='print-calendar'&&activeTax)pdf(activeTax,activeRegime);if(b.id==='expand-cgm'){expanded=!expanded;renderPayments()}});
 $('#calendar-dialog').addEventListener('click',e=>{if(e.target!==calendarDialog)return;const r=calendarDialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeCalendarDrawer()});
 window.addEventListener('hashchange',route);
 async function start(){try{
