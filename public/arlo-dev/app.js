@@ -208,7 +208,7 @@ document.addEventListener('keydown',event=>{
 function docs(tax){
  let sections='';
  if(tax==='higiene'){
-  sections+=documentSection('Información útil','Consultá la constancia de categorización para Seguridad e Higiene.',[{title:'Constancia de Categorización'}]);
+  sections+=documentSection('Información útil','Consultá la constancia de categorización para Seguridad e Higiene.',[{title:'Constancia de Categorización',pendingOwner:'Rentas'}]);
   sections+=yearDocumentSection('simplified','Valores del Régimen Simplificado','Elegí el año para consultar los valores. Cada documento rige desde el período indicado hasta la publicación de nuevos valores.',taxDocuments.filter(d=>d.group==='simplified'));
   sections+=yearDocumentSection('minimum','Mínimos','Consultá los mínimos publicados del año seleccionado, del período más reciente al más antiguo.',taxDocuments.filter(d=>d.group==='minimum'));
   sections+=documentSection('Formularios de DDJJ','Formularios vigentes para todos los años, para completar y presentar.',taxDocuments.filter(d=>d.group==='form'));
