@@ -14,7 +14,7 @@ const humanDate=s=>{const d=s.split('-')[2];return d+' '+capitalize(new Intl.Dat
 const period=r=>(r.month?months[r.month-1]:'Anual')+' - '+r.year;
 let months=[],payments=[],current='home',activeTax=null,activeRegime=null,expanded=false,calendarYears={};
 const visibleNav=()=>nav;
-const periodStart='2026-11-01',periodEnd='2028-01-31';
+const periodStart='2026-11-01',periodEnd='2027-12-31';
 const dueFields=['ddjj','firstDue','secondDue'];
 const inCalendarWindow=date=>Boolean(date&&date>=periodStart&&date<=periodEnd);
 function visibleRows(tax,regime=null){
@@ -25,10 +25,10 @@ function visibleRows(tax,regime=null){
   if(seen.has(key))return [];
   const copy={...r};
   for(const field of dueFields)if(!inCalendarWindow(copy[field]))copy[field]=null;
-  // Solo se publican los períodos con fecha dentro del rango o mes explícitamente informado.
+  // Solo se publican fechas confirmadas dentro del rango. Los datos fuente se conservan.
   copy.ddjjPending=false;
-  for(const field of ['firstDuePending','secondDuePending'])if(!/^Enero 2028/i.test(copy[field]||''))delete copy[field];
-  if(!dueFields.some(field=>copy[field])&&!copy.firstDuePending&&!copy.secondDuePending)return [];
+  delete copy.firstDuePending;delete copy.secondDuePending;
+  if(!dueFields.some(field=>copy[field]))return [];
   seen.add(key);return [copy];
  });
 }
@@ -51,15 +51,13 @@ function home(){return banner()+'<div class="actions">'+[['document_search','Con
 function events(tax){
  return visibleRows(tax).flatMap(r=>[
  ['ddjj','Entrega de DDJJ','ddjj'],['firstDue','Vencimiento de Pago','first'],['secondDue','2° Vencimiento de Pago','second']
- ].flatMap(([key,label,kind])=>r[key]?[{r,date:r[key],label,kind,fiscalYear:r.year,pending:false}]:
- r[key+'Pending']?[{r,date:'2028-01',label,kind,fiscalYear:r.year,pending:true,displayDate:'Enero 2028'}]:[]))
+ ].filter(([key])=>r[key]).map(([key,label,kind])=>({r,date:r[key],label,kind,fiscalYear:r.year,pending:false})))
  .sort((a,b)=>a.date.localeCompare(b.date)||a.fiscalYear-b.fiscalYear||String(a.r.quota).localeCompare(String(b.r.quota)));
 }
 function dateCard(e,highlight){let d=e.pending?null:dayDiff(e.date,todayISO());return '<article class="date-card" data-fiscal-year="'+e.fiscalYear+'"'+(highlight?' data-next-due':'')+'><div class="date-head"><strong>'+esc(e.pending?e.displayDate:humanDate(e.date))+'</strong>'+(highlight&&d!==null&&d>=0?'<span class="days">'+(d===0?'Vence hoy':'Faltan '+d+(d===1?' día':' días'))+'</span>':'')+'</div><span class="tag '+e.kind+'">'+dueIcon(e.kind)+'<span>'+esc(e.label)+'</span></span><p class="period">'+period(e.r)+' · '+quotaText(e.r)+'</p>'+ (e.r.tax==='higiene'?'<p class="regime">'+esc(e.r.regime==='Simplificado'?'Régimen Simplificado':e.r.regime)+'</p>':'')+(highlight&&d!==null&&d>=0&&e.kind!=='ddjj'?'<a class="pay-link" href="https://sag.lomasdezamora.gov.ar/" target="_blank" rel="noopener noreferrer">Pagar ahora</a>':'')+'</article>'}
 function calendar(tax){
  const all=events(tax),next=chooseNextIndex(all),upcoming=all.find(e=>!e.pending&&e.date>=todayISO())?.date;
- const pending=visibleRows(tax).filter(r=>r.firstDuePending||r.secondDuePending);
- return '<section class="calendar-section" data-tax="'+tax+'"><div class="heading-row"><div class="calendar-heading-main"><h1>'+titles[tax]+'</h1><p class="muted">Informate sobre todas las fechas de vencimiento y descargate el calendario completo.</p>'+nextControl(tax)+'</div><div class="arrows"><button data-dir="-1" aria-label="Vencimientos anteriores">'+icon('chevron_left')+'</button><button data-dir="1" aria-label="Vencimientos siguientes">'+icon('chevron_right')+'</button></div></div><div class="rail" tabindex="0" aria-label="Vencimientos de '+titles[tax]+' de noviembre de 2026 a enero de 2028" data-start="'+next+'">'+all.map(e=>dateCard(e,!e.pending&&e.date===upcoming)).join('')+'</div>'+(pending.length?'<p class="notice">Hay '+pending.length+' fecha'+(pending.length===1?'':'s')+' pendiente'+(pending.length===1?'':'s')+' de precisar. Consultá el calendario completo.</p>':'')+'<div class="controls">'+(tax==='higiene'?'<button class="pill" data-open="higiene" data-regime="Régimen General">'+icon('visibility')+' Calendario de Régimen General</button><button class="pill" data-open="higiene" data-regime="Simplificado">'+icon('visibility')+' Calendario de Régimen Simplificado</button>':'<button class="pill" data-open="'+tax+'">'+icon('visibility')+' Ver calendario completo</button>')+(tax==='higiene'?'<button class="pill" data-pdf-both="higiene">'+icon('download')+' Descargar calendarios en PDF</button>':'<button class="pill" data-pdf="'+tax+'">'+icon('download')+' Descargar calendario en PDF</button>')+'</div></section>';
+ return '<section class="calendar-section" data-tax="'+tax+'"><div class="heading-row"><div class="calendar-heading-main"><h1>'+titles[tax]+'</h1><p class="muted">Informate sobre todas las fechas de vencimiento y descargate el calendario completo.</p>'+nextControl(tax)+'</div><div class="arrows"><button data-dir="-1" aria-label="Vencimientos anteriores">'+icon('chevron_left')+'</button><button data-dir="1" aria-label="Vencimientos siguientes">'+icon('chevron_right')+'</button></div></div><div class="rail" tabindex="0" aria-label="Vencimientos de '+titles[tax]+' de noviembre de 2026 a diciembre de 2027" data-start="'+next+'">'+all.map(e=>dateCard(e,!e.pending&&e.date===upcoming)).join('')+'</div><div class="controls">'+(tax==='higiene'?'<button class="pill" data-open="higiene" data-regime="Régimen General">'+icon('visibility')+' Calendario de Régimen General</button><button class="pill" data-open="higiene" data-regime="Simplificado">'+icon('visibility')+' Calendario de Régimen Simplificado</button>':'<button class="pill" data-open="'+tax+'">'+icon('visibility')+' Ver calendario completo</button>')+(tax==='higiene'?'<button class="pill" data-pdf-both="higiene">'+icon('download')+' Descargar calendarios en PDF</button>':'<button class="pill" data-pdf="'+tax+'">'+icon('download')+' Descargar calendario en PDF</button>')+'</div></section>';
 }
 
 const taxDocuments=[
@@ -237,64 +235,96 @@ function setArrowState(rail){
  holder.querySelector('[data-dir="1"]').disabled=rail.scrollLeft>=rail.scrollWidth-rail.clientWidth-2;
  syncNextControl(rail);
 }
-const railTarget=(rail,card)=>Math.max(0,Math.min(rail.scrollWidth-rail.clientWidth,rail.scrollLeft+card.getBoundingClientRect().left-rail.getBoundingClientRect().left-rail.clientLeft));
-window.addEventListener('resize',()=>document.querySelectorAll('.rail').forEach(setArrowState),{passive:true});
+const railCardPosition=(rail,card)=>rail.scrollLeft+card.getBoundingClientRect().left-rail.getBoundingClientRect().left-rail.clientLeft;
+const railTarget=(rail,card)=>Math.max(0,Math.min(rail.scrollWidth-rail.clientWidth,railCardPosition(rail,card)));
+function nearestRailCard(rail){
+ return [...rail.querySelectorAll('.date-card')].reduce((best,card)=>{
+  const distance=Math.abs(railTarget(rail,card)-rail.scrollLeft);
+  return !best||distance<best.distance?{card,distance}:best;
+ },null)?.card;
+}
+// Dar al último punto de encaje espacio suficiente sin dejar un gran hueco en desktop.
+function syncRailEnd(rail){
+ const cards=[...rail.querySelectorAll('.date-card')];
+ if(cards.length<2)return;
+ const first=railCardPosition(rail,cards[0]),step=railCardPosition(rail,cards[1])-first;
+ const last=railCardPosition(rail,cards[cards.length-1]);
+ const cardWidth=cards[cards.length-1].getBoundingClientRect().width;
+ if(step<=0||rail.clientWidth<=0)return;
+ const endMargin=16;
+ const naturalEnd=Math.max(0,last+cardWidth+endMargin-rail.clientWidth);
+ const index=Math.min(cards.length-1,Math.ceil(Math.max(0,naturalEnd-first-1)/step));
+ const alignedEnd=first+index*step;
+ const extra=Math.max(endMargin,rail.clientWidth+alignedEnd-last-cardWidth);
+ rail.style.paddingInlineEnd=Math.ceil(extra)+'px';
+}
+window.addEventListener('resize',()=>document.querySelectorAll('.rail').forEach(rail=>{syncRailEnd(rail);setArrowState(rail)}),{passive:true});
 function initRails(){document.querySelectorAll('.rail').forEach(rail=>{
-  const start=Number(rail.dataset.start);
-  const oldBehavior=rail.style.scrollBehavior;rail.style.scrollBehavior='auto';const initial=rail.children[start];if(initial)rail.scrollLeft=railTarget(rail,initial);rail.style.scrollBehavior=oldBehavior;
+  const cards=[...rail.querySelectorAll('.date-card')];
+  syncRailEnd(rail);
+  const initial=cards[Number(rail.dataset.start)];
+  rail.classList.add('is-settling');
+  if(initial)rail.scrollLeft=railTarget(rail,initial);
+  rail.classList.remove('is-settling');
   setArrowState(rail);
-  rail.addEventListener('scroll',()=>setArrowState(rail),{passive:true});
-  let pointerId=null,originX=0,originScroll=0,dragged=false,settleFrame=null,wheelTimer=null;
+  let pointerId=null,originX=0,originScroll=0,dragged=false,settleFrame=null,idleTimer=null,touching=false;
+  const clearIdle=()=>{if(idleTimer!==null){clearTimeout(idleTimer);idleTimer=null}};
   const stopSettle=()=>{
     if(settleFrame!==null){cancelAnimationFrame(settleFrame);settleFrame=null}
     rail.classList.remove('is-settling');
   };
   const easeOutCubic=t=>1-Math.pow(1-t,3);
-  const closestCard=()=>[...rail.querySelectorAll('.date-card')].reduce((best,card)=>{
-    const distance=Math.abs((card.offsetLeft-rail.offsetLeft)-rail.scrollLeft);
-    return !best||distance<best.distance?{card,distance}:best;
-  },null);
-  const settleNearest=()=>{
-    if(pointerId!==null)return;
-    const closest=closestCard();
-    if(closest)settleTo(closest.card.offsetLeft-rail.offsetLeft);
-  };
   const settleTo=target=>{
-    stopSettle();
-    const from=rail.scrollLeft,delta=target-from;
-    if(Math.abs(delta)<1)return;
-    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-      rail.scrollTo({left:target,behavior:'instant'});return;
-    }
-    // Sin snap nativo durante la animación: evita el salto brusco del navegador.
+    clearIdle();
+    if(settleFrame!==null){cancelAnimationFrame(settleFrame);settleFrame=null}
+    // Mantener el snap desactivado durante el ajuste manual, incluido el traspaso desde drag.
     rail.classList.add('is-settling');
+    rail.classList.remove('is-dragging');
+    const from=rail.scrollLeft,delta=target-from;
+    const finish=()=>{rail.scrollLeft=target;settleFrame=null;rail.classList.remove('is-settling');setArrowState(rail)};
+    if(Math.abs(delta)<1||window.matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}
     const duration=720;
     let started=null;
     const frame=now=>{
+      if(!rail.isConnected){settleFrame=null;return}
       if(started===null)started=now;
       const progress=Math.min(1,(now-started)/duration);
       rail.scrollLeft=from+delta*easeOutCubic(progress);
-      if(progress<1){settleFrame=requestAnimationFrame(frame)}
-      else{
-        settleFrame=null;
-        rail.scrollLeft=target;
-        rail.classList.remove('is-settling');
-      }
+      if(progress<1)settleFrame=requestAnimationFrame(frame);else finish();
     };
     settleFrame=requestAnimationFrame(frame);
   };
+  const settleNearest=()=>{
+    if(!rail.isConnected||pointerId!==null||touching||settleFrame!==null)return;
+    const card=nearestRailCard(rail);
+    if(card)settleTo(railTarget(rail,card));
+  };
+  // Respaldo para navegadores que no completan el snap nativo; esperar el fin de la inercia.
+  const scheduleSettle=()=>{
+    clearIdle();
+    if(pointerId!==null||touching||settleFrame!==null)return;
+    idleTimer=setTimeout(()=>{idleTimer=null;const card=nearestRailCard(rail);if(card&&Math.abs(railTarget(rail,card)-rail.scrollLeft)>1)settleNearest()},240);
+  };
+  rail.addEventListener('scroll',()=>{setArrowState(rail);scheduleSettle()},{passive:true});
+  rail.addEventListener('touchstart',()=>{touching=true;clearIdle();stopSettle()},{passive:true});
+  const finishTouch=e=>{touching=e.touches.length>0;if(!touching)scheduleSettle()};
+  rail.addEventListener('touchend',finishTouch,{passive:true});
+  rail.addEventListener('touchcancel',finishTouch,{passive:true});
+  rail.addEventListener('wheel',e=>{if(e.deltaX||e.shiftKey){clearIdle();stopSettle()}},{passive:true});
   rail.closest('.calendar-section').querySelector('[data-next-jump]').addEventListener('click',()=>{
     const card=rail.querySelector('[data-next-due]');
-    if(!card)return;
-    if(wheelTimer!==null){clearTimeout(wheelTimer);wheelTimer=null}
-    stopSettle();
-    settleTo(railTarget(rail,card));
-    syncNextControl(rail);
+    if(card)settleTo(railTarget(rail,card));
   });
+  const moveByCard=dir=>{
+    const nearest=nearestRailCard(rail);
+    const index=cards.indexOf(nearest);
+    const card=cards[Math.max(0,Math.min(cards.length-1,index+dir))];
+    if(card)settleTo(railTarget(rail,card));
+  };
+  rail.closest('.calendar-section').querySelectorAll('[data-dir]').forEach(button=>button.addEventListener('click',()=>moveByCard(Number(button.dataset.dir))));
   rail.addEventListener('pointerdown',e=>{
     if(e.pointerType!=='mouse'||e.button!==0||pointerId!==null||e.target.closest('a,button,input,select,textarea,[role="button"]'))return;
-    if(wheelTimer!==null){clearTimeout(wheelTimer);wheelTimer=null}
-    stopSettle();
+    clearIdle();stopSettle();
     pointerId=e.pointerId;originX=e.clientX;originScroll=rail.scrollLeft;dragged=false;
   });
   rail.addEventListener('pointermove',e=>{
@@ -308,33 +338,17 @@ function initRails(){document.querySelectorAll('.rail').forEach(rail=>{
     pointerId=null;
     if(rail.hasPointerCapture(e.pointerId))rail.releasePointerCapture(e.pointerId);
     if(dragged){
-      // El drag es libre. Al soltar, acercamos suavemente la tarjeta más próxima.
-      // Se evita el snap instantáneo del navegador durante el gesto.
-
       rail.dataset.suppressClick='true';
       window.setTimeout(()=>{delete rail.dataset.suppressClick},0);
-      rail.classList.remove('is-dragging');
       settleNearest();
-    }else{
-      rail.classList.remove('is-dragging');
-    }
+    }else rail.classList.remove('is-dragging');
     dragged=false;
     setArrowState(rail);
   };
   rail.addEventListener('pointerup',endDrag);
   rail.addEventListener('pointercancel',endDrag);
   rail.addEventListener('lostpointercapture',endDrag);
-  // Trackpad y rueda horizontal: después de finalizar el gesto, encaje progresivo.
-  // El snap nativo permanece deshabilitado para que nunca adelante la animación.
-  rail.addEventListener('wheel',e=>{
-    if(!e.deltaX&&!e.shiftKey)return;
-    stopSettle();
-    if(wheelTimer!==null)clearTimeout(wheelTimer);
-    wheelTimer=setTimeout(()=>{
-      wheelTimer=null;
-      settleNearest();
-    },300);
-  },{passive:true});
+  rail.addEventListener('pointerleave',e=>{if(e.pointerId===pointerId&&!dragged){pointerId=null;scheduleSettle()}});
   rail.addEventListener('click',e=>{
     if(rail.dataset.suppressClick==='true'&&!e.target.closest('a,button')){
       e.preventDefault();e.stopPropagation();delete rail.dataset.suppressClick;
@@ -342,8 +356,7 @@ function initRails(){document.querySelectorAll('.rail').forEach(rail=>{
   },true);
   rail.addEventListener('keydown',e=>{
     if(e.target!==rail||!['ArrowLeft','ArrowRight'].includes(e.key))return;
-    e.preventDefault();
-    rail.scrollBy({left:(e.key==='ArrowRight'?1:-1)*304,behavior:'smooth'});
+    e.preventDefault();moveByCard(e.key==='ArrowRight'?1:-1);
   });
 })}
 function route(){const hash=location.hash.slice(1);if(hash==='medios'){document.getElementById('medios').scrollIntoView();return}current=visibleNav().some(n=>n[0]===hash)?hash:'home';$('#app').innerHTML=current==='home'?home():'<a href="#home" class="pill back">'+icon('chevron_left')+' Atrás</a>'+calendar(current)+(current==='auto'?calendar('moto'):'')+banner(true)+docs(current);document.title=(current==='home'?'Calendario de pagos':titles[current])+' · ARLO';window.scrollTo({top:0,left:0,behavior:'instant'});initRails()}
@@ -410,14 +423,14 @@ function openCalendar(tax,regime=null){
  $('#calendar-dialog .dialog-scroll').scrollTop=0;
  $('#calendar-dialog .calendar-scroll-content').scrollTop=0;
 }
-function pdfBlob(tax,regime=null){const sections=tableGroups(tax,regime), pages=[];let lines=[];const flush=()=>{if(lines.length)pages.push(lines);lines=[]};const add=(s,size=11,bold=false)=>{if(lines.length>=43)flush();lines.push({s,size,bold})};add('ARLO | Agencia de Recaudación de Lomas de Zamora',14,true);add(titles[tax]+(regime?' - '+regime:'')+' - Calendario nov. 2026-ene. 2028',18,true);add('Prototipo de desarrollo. Fechas según datos provistos.',10);for(const g of sections){if(lines.length>35)flush();add('',10);add(g.title.toUpperCase(),13,true);const widths=g.headers.map((_,i)=>Math.max(g.headers[i].length,...g.data.map(r=>String(r[i]).length))+2);const row=r=>r.map((v,i)=>String(v).padEnd(widths[i])).join('');const rowSize=9;add(row(g.headers),rowSize,true);for(const r of g.data)add(row(r),rowSize)}flush();const enc=s=>String(s).replace(/[–—]/g,'-').replace(/°/g,'º').replace(/[^\x20-\xFF]/g,'?').replace(/([\\()])/g,'\\$1');const objs=['<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>'];const ids=[];pages.forEach((p,i)=>{let id=objs.length+1;ids.push(id);const stream='BT\n'+p.map((l,j)=>'/F'+(l.bold?2:1)+' '+l.size+' Tf 1 0 0 1 32 '+(795-j*16)+' Tm ('+enc(l.s)+') Tj').join('\n')+'\nET';objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream')});objs[1]='<< /Type /Pages /Count '+ids.length+' /Kids ['+ids.map(i=>i+' 0 R').join(' ')+'] >>';let out='%PDF-1.4\n',offsets=[0];objs.forEach((o,i)=>{offsets.push(out.length);out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});const xref=out.length;out+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';return Uint8Array.from(out,c=>c.charCodeAt(0))}
+function pdfBlob(tax,regime=null){const sections=tableGroups(tax,regime), pages=[];let lines=[];const flush=()=>{if(lines.length)pages.push(lines);lines=[]};const add=(s,size=11,bold=false)=>{if(lines.length>=43)flush();lines.push({s,size,bold})};add('ARLO | Agencia de Recaudación de Lomas de Zamora',14,true);add(titles[tax]+(regime?' - '+regime:'')+' - Calendario nov. 2026-dic. 2027',18,true);add('Prototipo de desarrollo. Fechas según datos provistos.',10);for(const g of sections){if(lines.length>35)flush();add('',10);add(g.title.toUpperCase(),13,true);const widths=g.headers.map((_,i)=>Math.max(g.headers[i].length,...g.data.map(r=>String(r[i]).length))+2);const row=r=>r.map((v,i)=>String(v).padEnd(widths[i])).join('');const rowSize=9;add(row(g.headers),rowSize,true);for(const r of g.data)add(row(r),rowSize)}flush();const enc=s=>String(s).replace(/[–—]/g,'-').replace(/°/g,'º').replace(/[^\x20-\xFF]/g,'?').replace(/([\\()])/g,'\\$1');const objs=['<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>'];const ids=[];pages.forEach((p,i)=>{let id=objs.length+1;ids.push(id);const stream='BT\n'+p.map((l,j)=>'/F'+(l.bold?2:1)+' '+l.size+' Tf 1 0 0 1 32 '+(795-j*16)+' Tm ('+enc(l.s)+') Tj').join('\n')+'\nET';objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream')});objs[1]='<< /Type /Pages /Count '+ids.length+' /Kids ['+ids.map(i=>i+' 0 R').join(' ')+'] >>';let out='%PDF-1.4\n',offsets=[0];objs.forEach((o,i)=>{offsets.push(out.length);out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});const xref=out.length;out+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';return Uint8Array.from(out,c=>c.charCodeAt(0))}
 function downloadBlob(blob,filename){
  const url=URL.createObjectURL(blob),link=document.createElement('a');
  link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function pdf(tax,regime=null){
- downloadBlob(new Blob([pdfBlob(tax,regime)],{type:'application/pdf'}),'ARLO-'+tax+(regime?'-'+(regime==='Simplificado'?'simplificado':'general'):'')+'-nov2026-ene2028.pdf');
+ downloadBlob(new Blob([pdfBlob(tax,regime)],{type:'application/pdf'}),'ARLO-'+tax+(regime?'-'+(regime==='Simplificado'?'simplificado':'general'):'')+'-nov2026-dic2027.pdf');
 }
 // ZIP almacenado (sin compresión): evita que el navegador bloquee una segunda descarga automática.
 function zipDocuments(files){
@@ -444,12 +457,12 @@ function zipDocuments(files){
 function downloadBothCalendars(tax){
  if(tax!=='higiene')return;
  const files=[
-  {name:'ARLO-higiene-regimen-general-nov2026-ene2028.pdf',data:pdfBlob(tax,'Régimen General')},
-  {name:'ARLO-higiene-regimen-simplificado-nov2026-ene2028.pdf',data:pdfBlob(tax,'Simplificado')}
+  {name:'ARLO-higiene-regimen-general-nov2026-dic2027.pdf',data:pdfBlob(tax,'Régimen General')},
+  {name:'ARLO-higiene-regimen-simplificado-nov2026-dic2027.pdf',data:pdfBlob(tax,'Simplificado')}
  ];
- downloadBlob(zipDocuments(files),'ARLO-higiene-calendarios-completos-nov2026-ene2028.zip');
+ downloadBlob(zipDocuments(files),'ARLO-higiene-calendarios-completos-nov2026-dic2027.zip');
 }
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-next-jump'))return;if(b.dataset.dir){const rail=b.closest('.calendar-section').querySelector('.rail');rail.scrollBy({left:Number(b.dataset.dir)*304,behavior:'smooth'})}if(b.dataset.open)openCalendar(b.dataset.open,b.dataset.regime||null);if(b.dataset.pdf)pdf(b.dataset.pdf);if(b.dataset.pdfBoth)downloadBothCalendars(b.dataset.pdfBoth);if(b.id==='close-dialog')closeCalendarDrawer();if(b.id==='print-calendar'&&activeTax)pdf(activeTax,activeRegime);if(b.id==='expand-cgm'){expanded=!expanded;renderPayments()}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-next-jump')||b.dataset.dir)return;if(b.dataset.open)openCalendar(b.dataset.open,b.dataset.regime||null);if(b.dataset.pdf)pdf(b.dataset.pdf);if(b.dataset.pdfBoth)downloadBothCalendars(b.dataset.pdfBoth);if(b.id==='close-dialog')closeCalendarDrawer();if(b.id==='print-calendar'&&activeTax)pdf(activeTax,activeRegime);if(b.id==='expand-cgm'){expanded=!expanded;renderPayments()}});
 $('#calendar-dialog').addEventListener('click',e=>{if(e.target!==calendarDialog)return;const r=calendarDialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeCalendarDrawer()});
 window.addEventListener('hashchange',route);
 async function start(){try{
