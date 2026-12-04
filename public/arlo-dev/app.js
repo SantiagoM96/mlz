@@ -390,7 +390,7 @@ function tableGroups(tax,regime=null){
 }
 function openCalendar(tax,regime=null){
  activeTax=tax;activeRegime=tax==='higiene'?regime:null;
- $('#calendar-title').textContent=titles[tax]+(activeRegime?' · '+(activeRegime==='Simplificado'?'Régimen Simplificado':'Régimen General'):'')+' · Nov. 2026–Ene. 2028';
+ $('#calendar-title').textContent=titles[tax]+(activeRegime?' · '+(activeRegime==='Simplificado'?'Régimen Simplificado':'Régimen General'):'');
  const sections=tableGroups(tax,activeRegime);
  // No repetir el título principal ni mostrar una leyenda: solo las tablas se desplazan.
  $('#calendar-tables').innerHTML=
